@@ -25,6 +25,11 @@ import { openFilter } from "./views/filter.js";
 import { openCleanModal } from "./views/cleanup.js";
 import { printSticker } from "./views/print.js";
 
+const CHANGES = new Set([
+  "add_item", "update_item", "remove_item", "complete_item",
+  "consume_portion", "set_portions", "restore_item", "use_amount",
+]);
+
 class FridgeAssistantPanel extends HTMLElement {
   constructor() {
     super();
@@ -61,7 +66,16 @@ class FridgeAssistantPanel extends HTMLElement {
     syncHistory();
   }
   disconnectedCallback() {
-    if (this._unsub) { try { this._unsub(); } catch (e) {} this._unsub = null; }
+    this._dropFeed();
+    clearTimeout(this._subRetry);
+    if (this._readyConn) this._readyConn.removeEventListener("ready", this._onReady);
+    this._readyConn = null;
+  }
+
+  _dropFeed() {
+    const unsub = this._unsub;
+    this._unsub = null;
+    if (unsub) Promise.resolve().then(unsub).catch(() => {});
   }
 
   /* ------------------------------------------------------------------ i18n */
@@ -106,15 +120,29 @@ class FridgeAssistantPanel extends HTMLElement {
     // panel on every push for the rest of the session.
     if (this._subscribing) return;
     this._subscribing = true;
+    clearTimeout(this._subRetry);
+    const conn = this._hass.connection;
+    if (!this._readyConn && conn.addEventListener) {
+      // HA's library asks for the feed again only once after a restart. When
+      // that is before this integration has loaded, the list would stay
+      // frozen for good; so do it here, where a refusal is tried again.
+      this._onReady = () => { this._unsub = null; this._subFails = 0; this._subscribe(); };
+      conn.addEventListener("ready", this._onReady);
+      this._readyConn = conn;
+    }
     try {
-      this._unsub = await this._hass.connection.subscribeMessage(
-        (state) => { this._state = state; this._subFails = 0; this._onState(); },
-        { type: "fridge_assistant/subscribe" }
+      this._unsub = await conn.subscribeMessage(
+        (state) => { this._state = state; this._subFails = 0; this._pushes = (this._pushes || 0) + 1; this._onState(); },
+        { type: "fridge_assistant/subscribe" },
+        { resubscribe: false }
       );
     } catch (e) {
       this._unsub = null;
       this._subFails = (this._subFails || 0) + 1;
       if (this._subFails >= 3) this._renderSubscribeError();
+      if (this.isConnected) {
+        this._subRetry = setTimeout(() => { if (!this._unsub) this._subscribe(); }, Math.min(this._subFails * 2000, 30000));
+      }
     } finally {
       this._subscribing = false;
     }
@@ -139,7 +167,13 @@ class FridgeAssistantPanel extends HTMLElement {
   }
 
   async _call(type, payload = {}) {
-    return this._hass.callWS({ type: `fridge_assistant/${type}`, ...payload });
+    const seen = this._pushes;
+    const res = await this._hass.callWS({ type: `fridge_assistant/${type}`, ...payload });
+    // A change is pushed before its reply. Nothing seen means the feed is
+    // gone, whatever the reason: ask for a new one, which starts with the
+    // current state.
+    if (CHANGES.has(type) && seen === this._pushes) { this._dropFeed(); this._subscribe(); }
+    return res;
   }
 
   _kindOf(t) {
