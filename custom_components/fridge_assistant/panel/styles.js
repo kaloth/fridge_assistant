@@ -26,7 +26,7 @@ export const STYLES = `
   --fa-gl:max(16px,env(safe-area-inset-left));
   --fa-gr:max(16px,env(safe-area-inset-right));
   display:block; height:100%; background:var(--fa-bg); color:var(--fa-text);
-  font-family:"Nunito",-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;
+  font-family:"Nunito",-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",Roboto,system-ui,"FA Emoji",sans-serif;
   overflow-x:hidden;-webkit-tap-highlight-color:transparent;
 }
 *{box-sizing:border-box;}
@@ -95,7 +95,7 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .fsum-x{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:0;border-radius:999px;
   background:var(--fa-accent-soft);color:var(--fa-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 .fsum-x ha-icon{--mdc-icon-size:15px;}
-.chip{white-space:nowrap;border:1px solid var(--fa-line);background:var(--fa-card);
+.chip{font-family:inherit;white-space:nowrap;border:1px solid var(--fa-line);background:var(--fa-card);
   color:var(--fa-text);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;
   cursor:pointer;box-shadow:var(--fa-shadow-s);
   transition:transform .15s var(--fa-ease),background .15s,box-shadow .2s;}

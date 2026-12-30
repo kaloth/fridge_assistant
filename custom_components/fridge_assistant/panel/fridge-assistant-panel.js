@@ -13,6 +13,7 @@
 import { CATEGORY_LABELS, KIND_LABELS, LOCATION_LABELS, STATUS_COLOR, STRINGS } from "./strings.js";
 import { STYLES } from "./styles.js";
 import { daysLabel, esc, fmtDate, amountLeft, fmtAmount } from "./lib/format.js";
+import { fillMissingEmoji } from "./lib/emoji.js";
 import { openModal, syncHistory, toast, wireDateField } from "./lib/surface.js";
 import { aiEstimate, openAddModal } from "./views/add-item.js";
 import { completeItem, openInspector } from "./views/inspector.js";
@@ -196,6 +197,7 @@ class FridgeAssistantPanel extends HTMLElement {
       ).join("\n");
       document.head.appendChild(st);
     }
+    fillMissingEmoji();
     this.shadowRoot.innerHTML = `
       <style>${STYLES}</style>
       <div class="statusbar" aria-hidden="true"></div>
