@@ -551,6 +551,9 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .pstep .ps-btn:disabled{opacity:.4;cursor:default;}
 .pstep .ps-btn ha-icon{--mdc-icon-size:17px;vertical-align:0;}
 .pstep .ps-n{min-width:26px;text-align:center;font-size:16px;font-weight:800;}
+.am-note{margin:-4px 0 12px;}
+.am-note.hidden{display:none;}
+#f-unit:disabled{opacity:.4;}
 .ps-note{display:block;font-size:11.5px;color:var(--fa-muted);margin-top:6px;}
 .po-rows{display:flex;flex-direction:column;margin-top:8px;}
 .po-row{display:flex;align-items:center;gap:10px;padding:8px 2px;

@@ -562,7 +562,9 @@ async def ws_lookup_barcode(hass, connection, msg) -> None:
         return {
             "name": src.get("name"),
             "category": src.get("category"),
-            "quantity": src.get("quantity"),
+            "quantity": src.get("quantity") or (
+                f"{src['amount']} {src['unit']}" if src.get("amount") else None
+            ),
             "emoji": src.get("emoji"),
             "kind": src.get("kind"),
             "photo": src.get("photo"),

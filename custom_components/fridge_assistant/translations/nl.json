@@ -115,7 +115,8 @@
           "description": "ISO-datum (YYYY-MM-DD). Leeg = automatisch schatten."
         },
         "quantity": {
-          "name": "Hoeveelheid"
+          "name": "Hoeveelheid",
+          "description": "Een notitie zoals '2 bakjes'. Een maat zoals 500g wordt als inhoud bewaard."
         },
         "portions": {
           "name": "Porties",

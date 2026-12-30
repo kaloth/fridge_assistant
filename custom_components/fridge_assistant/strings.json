@@ -115,7 +115,8 @@
           "description": "ISO date (YYYY-MM-DD). Empty = estimate automatically."
         },
         "quantity": {
-          "name": "Quantity"
+          "name": "Quantity",
+          "description": "A note such as '2 containers'. A plain size such as 500g is stored as the amount."
         },
         "portions": {
           "name": "Portions",

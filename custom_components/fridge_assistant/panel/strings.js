@@ -305,7 +305,8 @@ export const STRINGS = {
     printFailedError: (err) => `Print mislukt: ${err}`,
 
     amountLabel: "Inhoud",
-    amountPlaceholder: "bv. 500",
+    amountPlaceholder: "bv. 500 of 2 bakjes",
+    amountNoteHint: "Wordt als notitie bewaard. Gebruik een getal en eenheid, zoals 500 g, om bij te houden wat er over is.",
     unitNames: { g: "g", kg: "kg", ml: "ml", l: "liter", units: "stuks" },
     amountUnits: (n) => (n === "1" ? "stuk" : "stuks"),
     amountOfLeft: (left, total) => `${left} over van ${total}`,
@@ -598,7 +599,8 @@ export const STRINGS = {
     printFailedError: (err) => `Print failed: ${err}`,
 
     amountLabel: "Amount",
-    amountPlaceholder: "e.g. 500",
+    amountPlaceholder: "500 or 2 tubs",
+    amountNoteHint: "Saved as a note. Use a number and unit, like 500 g, to track what's left.",
     unitNames: { g: "g", kg: "kg", ml: "ml", l: "litres", units: "units" },
     amountUnits: (n) => (n === "1" ? "unit" : "units"),
     amountOfLeft: (left, total) => `${left} left of ${total}`,

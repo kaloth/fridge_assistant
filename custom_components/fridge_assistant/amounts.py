@@ -71,6 +71,14 @@ def parse_amount(text: str | None) -> tuple[float, str] | None:
     return None
 
 
+def exact_amount(text: Any) -> tuple[float, str] | None:
+    """The amount if the text is nothing but one: '20g' yes, '2 tubs of 20g' no."""
+    text = str(text or "").strip().rstrip(".")
+    if _SIZE_RE.fullmatch(text) or _PACK_RE.fullmatch(text):
+        return parse_amount(text)
+    return None
+
+
 def resolve_amount(value: Any, unit: Any, fallback: str) -> tuple[float, str] | None:
     """An amount given as a number plus unit, or as text such as '2 ltr'."""
     amount = clean_amount(value)

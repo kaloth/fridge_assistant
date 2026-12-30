@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .amounts import (
     clean_amount,
+    exact_amount,
     clean_unit,
     convert,
     default_unit,
@@ -331,6 +332,7 @@ class FridgeStore:
                         parse_amount(item.get("quantity"))
                         or parse_amount(item.get("name")),
                     )
+                self._drop_same_quantity(item)
         self._seed = await self.hass.async_add_executor_job(self._read_seed)
         _LOGGER.debug(
             "Fridge Assistant loaded: %s items, %s user templates, %s seed templates",
@@ -338,6 +340,14 @@ class FridgeStore:
             len(self.user_templates),
             len(self._seed),
         )
+
+    @staticmethod
+    def _drop_same_quantity(item: dict[str, Any]) -> None:
+        """A quantity that only repeats the amount goes; a note such as
+        '2 containers' stays."""
+        found = exact_amount(item.get("quantity"))
+        if found and found == (item.get("amount"), item.get("unit")):
+            item["quantity"] = None
 
     @staticmethod
     def _set_amount(item: dict[str, Any], found: tuple[float, str] | None) -> None:
@@ -653,6 +663,7 @@ class FridgeStore:
         else:
             found = parse_amount(data.get("quantity")) or parse_amount(item["name"])
         self._set_amount(item, found)
+        self._drop_same_quantity(item)
         # An explicit kind from the user wins; otherwise derive it.
         kind = canonical_kind(data.get("kind"))
         if kind not in (KIND_INGREDIENT, KIND_DISH):
@@ -722,6 +733,8 @@ class FridgeStore:
 
     def _update_amount(self, item: dict[str, Any], changes: dict[str, Any]) -> None:
         """Change the amount, its unit or what is left, keeping them consistent."""
+        if "amount" not in changes and (found := exact_amount(changes.get("quantity"))):
+            changes = {**changes, "amount": found[0], "unit": found[1]}
         if "amount" in changes or "unit" in changes:
             raw = changes.get("amount", item.get("amount"))
             if raw is None:
@@ -743,6 +756,8 @@ class FridgeStore:
                 item["amount_left"] = None
             elif left:
                 item["amount_left"] = left
+        if "quantity" in changes:
+            self._drop_same_quantity(item)
 
     def remove_item(self, item_id: str) -> dict[str, Any] | None:
         return self.items.pop(item_id, None)

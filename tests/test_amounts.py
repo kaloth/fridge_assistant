@@ -54,6 +54,20 @@ class TestStore(unittest.TestCase):
         self.assertEqual((i["amount"], i["unit"]), (2, "l"))
         self.assertIsNone(self.add(amount=None)["amount"])
 
+    def test_quantity_and_amount_are_one_thing(self):
+        i = self.add(name="Chives", quantity="20g")
+        self.assertEqual((i["amount"], i["unit"], i["quantity"]), (20, "g", None))
+        i = self.add(name="Soup", quantity="2 containers")
+        self.assertEqual((i["amount"], i["quantity"]), (None, "2 containers"))
+        self.store.update_item(i["id"], {"quantity": "500 ml"})
+        self.assertEqual((i["amount"], i["unit"], i["quantity"]), (500, "ml", None))
+        self.store.update_item(i["id"], {"quantity": "2 tubs", "amount": None})
+        self.assertEqual((i["amount"], i["quantity"]), (None, "2 tubs"))
+        i = self.add(name="Yoghurt", quantity="2 x 125g tubs")
+        self.assertEqual((i["amount"], i["quantity"]), (250, "2 x 125g tubs"))
+        i = self.add(name="Cans", quantity="2 pack", amount=500, unit="g")
+        self.assertEqual((i["amount"], i["quantity"]), (500, "2 pack"))
+
     def test_use_some_then_the_rest(self):
         i = self.add(price=2)
         r = self.store.use_amount(i["id"], left=500, unit="g")
