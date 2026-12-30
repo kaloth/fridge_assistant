@@ -253,6 +253,12 @@ The statistics screen covers the food added in the last 30 days, the last 90 day
 
 Everything in money needs prices on your items; without one, an item only counts as a pack.
 
+### Life on arrival
+
+Opens from the statistics screen: how many days each product still had when it was delivered, on average
+and per delivery, shortest first. Handy for deciding what to freeze or what to buy elsewhere. It uses the
+dates you entered from the pack, never estimates, and remembers the original date of food you froze.
+
 ### Prices over time
 
 Opens from the statistics screen, and fills itself from every item with a price, in stock or finished:

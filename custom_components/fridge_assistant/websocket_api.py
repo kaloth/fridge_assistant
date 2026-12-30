@@ -139,6 +139,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_stats)
     websocket_api.async_register_command(hass, ws_prices)
+    websocket_api.async_register_command(hass, ws_arrival)
     websocket_api.async_register_command(hass, ws_official_inflation)
     websocket_api.async_register_command(hass, ws_lookup_barcode)
     websocket_api.async_register_command(hass, ws_stock_for_barcode)
@@ -557,6 +558,13 @@ async def ws_prices(hass, connection, msg) -> None:
         price_history, runtime.store.known_items()
     )
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/arrival"})
+@callback
+def ws_arrival(hass, connection, msg) -> None:
+    """How much life products had left when they were delivered."""
+    connection.send_result(msg["id"], get_runtime(hass).store.life_on_arrival())
 
 
 @websocket_api.websocket_command(

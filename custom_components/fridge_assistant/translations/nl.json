@@ -317,7 +317,7 @@
     },
     "get_stats": {
       "name": "Statistieken opvragen",
-      "description": "Geef uitgaven, verspilling en hoe lang eten meegaat.",
+      "description": "Geef uitgaven, verspilling, hoe lang eten meegaat en hoe lang producten bij binnenkomst nog goed waren.",
       "fields": {
         "days": {
           "name": "Dagen",

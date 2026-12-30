@@ -187,6 +187,13 @@ def amount_now(item: dict[str, Any]) -> float | None:
     return round(amount * left_share(item) * still, 3)
 
 
+def pack_date(item: dict[str, Any]) -> str | None:
+    """The date printed on the pack, also after freezing; None for an estimate."""
+    if item.get("pack_date"):
+        return item["pack_date"]
+    return item.get("expiry_date") if item.get("expiry_source") == SOURCE_MANUAL else None
+
+
 def wasted_cost(event: dict[str, Any]) -> float | None:
     """What the food tossed in one history event cost, or None if unpriced.
 
@@ -710,7 +717,9 @@ class FridgeStore:
             "price",
             "order_ref",
             "date_type",
+            "pack_date",
         }
+        before = (item.get("location"), pack_date(item))
         for key, value in changes.items():
             if key not in allowed:
                 continue
@@ -735,6 +744,9 @@ class FridgeStore:
             if key == "date_type" and value is not None and value not in DATE_TYPES:
                 continue
             item[key] = value
+        # Freezing replaces the date; what the pack said on arrival is kept.
+        if item.get("location") == "freezer" != before[0] and "pack_date" not in changes:
+            item["pack_date"] = before[1]
         self._update_amount(item, changes)
         item["updated_at"] = dt_util.now().isoformat()
         return item
@@ -1328,6 +1340,52 @@ class FridgeStore:
             )[:10],
             "lasts": sorted(lasts, key=lambda r: (r["average_days"], r["name"])),
         }
+
+    def life_on_arrival(self) -> list[dict[str, Any]]:
+        """How many days products still had when they came in, shortest first.
+
+        Only dates read from a pack count, not estimates, and not leftovers.
+        """
+        groups: dict[str, dict[tuple[str, str], int]] = {}
+        types: dict[str, tuple[str, str]] = {}
+        for item in self.known_items():
+            # A dish is only a delivery if something shows it was bought whole.
+            bought = item.get("order_ref") or item.get("price") or item.get("barcode")
+            if item.get("kind") == KIND_DISH and (
+                not bought or len(item.get("portions") or []) > 1
+            ):
+                continue
+            start, end = parse_date(item.get("added_date")), parse_date(pack_date(item))
+            if not start or not end:
+                continue
+            name, key = product_name(item.get("name")), (start.isoformat(), end.isoformat())
+            rows = groups.setdefault(name, {})
+            rows[key] = rows.get(key, 0) + 1
+            if item.get("date_type"):
+                types[name] = max(types.get(name, ("", "")), (key[0], item["date_type"]))
+        out = []
+        for name, rows in groups.items():
+            points = [
+                {
+                    "date": start,
+                    "pack_date": end,
+                    "days": max(0, (parse_date(end) - parse_date(start)).days),
+                    "packs": packs,
+                }
+                for (start, end), packs in sorted(rows.items(), reverse=True)
+            ]
+            packs = sum(p["packs"] for p in points)
+            out.append({
+                "name": name,
+                "date_type": types.get(name, (None, None))[1],
+                "deliveries": len({p["date"] for p in points}),
+                "packs": packs,
+                "average_days": round(sum(p["days"] * p["packs"] for p in points) / packs, 1),
+                "shortest": min(p["days"] for p in points),
+                "longest": max(p["days"] for p in points),
+                "points": points,
+            })
+        return sorted(out, key=lambda r: (r["average_days"], r["name"]))
 
     def expired_items(self, today: date | None = None) -> list[dict[str, Any]]:
         today = today or dt_util.now().date()

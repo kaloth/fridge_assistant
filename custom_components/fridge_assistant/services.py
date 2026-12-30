@@ -557,7 +557,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
         }
 
     async def handle_get_stats(call: ServiceCall) -> ServiceResponse:
-        return _get_runtime(hass).store.stats(call.data.get("days"))
+        store = _get_runtime(hass).store
+        return {
+            **store.stats(call.data.get("days")),
+            "life_on_arrival": [
+                {k: v for k, v in row.items() if k != "points"}
+                for row in store.life_on_arrival()
+            ],
+        }
 
     async def handle_get_prices(call: ServiceCall) -> ServiceResponse:
         result = await hass.async_add_executor_job(

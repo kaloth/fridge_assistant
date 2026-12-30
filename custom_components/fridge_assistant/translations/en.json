@@ -317,7 +317,7 @@
     },
     "get_stats": {
       "name": "Get statistics",
-      "description": "Return spend, waste and how long food lasts.",
+      "description": "Return spend, waste, how long food lasts, and how much life products had left on arrival.",
       "fields": {
         "days": {
           "name": "Days",
