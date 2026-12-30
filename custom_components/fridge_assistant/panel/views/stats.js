@@ -62,9 +62,17 @@ function render(panel, s) {
 
   const section = (title, body) => (body ? `<h4 class="st-h">${title}</h4>${body}` : "");
   const none = (key) => `<p class="st-none">${panel.t(key)}</p>`;
-  const orders = s.by_order.map((o) =>
-    row(fmtDate(o.date, lang), money(o.spent),
-      [panel.t("statsPacks", o.packs), wasted(o)].filter(Boolean).join(" · "))).join("");
+  // Where the money of each order went; rounding must not show a stray penny.
+  const orders = s.by_order.map((o) => {
+    const eaten = o.spent - o.wasted - o.left;
+    const parts = [["eaten", eaten], ["binned", o.wasted], ["left", o.left]].filter(([, v]) => v >= 0.01);
+    const bar = o.spent > 0 && parts.length ? `
+      <div class="st-split" aria-hidden="true">${parts.map(([k, v]) => `<i class="${k}" style="flex-grow:${v.toFixed(2)}"></i>`).join("")}</div>
+      <div class="st-key">${parts.map(([k, v]) => `<span class="${k}">${panel.t("statsPart", k)} <b>${money(v)}</b></span>`).join("")}</div>` : "";
+    return `<div class="st-order">
+      <div class="st-cat-top"><span>${fmtDate(o.date, lang)} <em>${panel.t("statsPacks", o.packs)}</em></span><b>${money(o.spent)}</b></div>${bar}
+    </div>`;
+  }).join("");
   const binned = s.most_wasted.map((w) => row(esc(w.name), money(w.wasted))).join("");
   const lasts = s.lasts.map((l) =>
     row(esc(l.name), panel.t("statsAvgDays", l.average_days), panel.t("statsPacks", l.packs))).join("");

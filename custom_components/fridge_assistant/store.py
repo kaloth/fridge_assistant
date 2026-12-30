@@ -170,6 +170,13 @@ def left_share(item: dict[str, Any]) -> float:
     return max(0.0, min(1.0, left / amount))
 
 
+def left_value(item: dict[str, Any]) -> float:
+    """What the part of a pack that is still there cost."""
+    portions = item.get("portions") or default_portions()
+    still = sum(1 for p in portions if p.get("status") == "open") / len(portions)
+    return (clean_price(item.get("price")) or 0.0) * left_share(item) * still
+
+
 def amount_now(item: dict[str, Any]) -> float | None:
     """The amount left, counting used amounts and finished portions."""
     amount = item.get("amount")
@@ -1245,8 +1252,10 @@ class FridgeStore:
             ]
             if item.get("order_ref"):
                 order = by_order.setdefault(
-                    item["order_ref"], {**bucket(), "date": item.get("added_date")}
+                    item["order_ref"],
+                    {**bucket(), "left": 0.0, "date": item.get("added_date")},
                 )
+                order["left"] += left_value(item) if iid in self.items else 0.0
                 groups.append(order)
             for group in groups:
                 group["packs"] += 1
@@ -1278,12 +1287,7 @@ class FridgeStore:
             if len({day for day, _ in rows}) > 1
         ]
 
-        stock_value = 0.0
-        for item in self.items.values():
-            portions = item.get("portions") or default_portions()
-            left = sum(1 for p in portions if p.get("status") == "open")
-            price = (clean_price(item.get("price")) or 0.0) * left_share(item)
-            stock_value += price * left / len(portions)
+        stock_value = sum(left_value(item) for item in self.items.values())
 
         def tidy(row: dict[str, Any]) -> dict[str, Any]:
             return {k: round(v, 2) if isinstance(v, float) else v for k, v in row.items()}

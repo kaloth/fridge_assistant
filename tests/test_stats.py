@@ -40,6 +40,18 @@ class TestStats(unittest.TestCase):
         self.assertEqual([r["name"] for r in s["most_wasted"]], ["Ham", "Eggs"])
         self.assertEqual(sum(c["spent"] for c in s["by_category"]), 10)
 
+    def test_order_splits_into_eaten_binned_and_left(self):
+        eggs = self.add("Eggs", 3, order_ref="A", portions=3)
+        self.store.consume_portion(eggs, action="tossed")
+        self.store.consume_portion(eggs, action="eaten")
+        flour = self.add("Flour 1kg", 2, order_ref="A")
+        self.store.use_amount(flour, left=250, unit="g")
+        self.store.complete_item(self.add("Ham", 5, order_ref="A"), "eaten")
+        self.add("Tea", 4, order_ref="B")
+        o = {r["order_ref"]: r for r in self.store.stats()["by_order"]}
+        self.assertEqual((o["A"]["spent"], o["A"]["wasted"], o["A"]["left"]), (10, 1, 1.5))
+        self.assertEqual(o["B"]["left"], 4)
+
     def test_period_is_by_date_added(self):
         self.add("Old", 9, added=-30)
         self.add("New", 1, added=-29)
