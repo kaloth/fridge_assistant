@@ -66,8 +66,7 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 - 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or scan a retail barcode
   to add a new grocery product with its name/photo/quantity pre-filled.
 - 👤 **Who added what** — items remember who put them in, shown with their Home Assistant person avatar.
-- 📈 **Prices over time** — your own inflation figure and a price chart per product. Old receipts can be added from a
-  CSV file (`date`, `name`, `price`, optionally `quantity`, `amount`, `unit`, `order`) without touching your stock.
+- 📈 **Prices over time** — your own inflation figure and a price chart per product.
 - ✅ **Finish items** as *eaten* or *binned*, logged in a paginated history with who/when — with undo.
 - 🔔 **Expiry notifications** — a persistent notification + event fires daily (time configurable) for
   anything expired or expiring soon.
@@ -283,7 +282,7 @@ Developer Tools → Actions.
 | `fridge_assistant.get_stats` | Return spend, waste and how long food lasts. | optional `days` |
 | `fridge_assistant.list_items` | Return the items in stock, soonest date first. | optional `search`, `location`, `category`, `expiring_within_days` |
 | `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was binned. | optional `limit`, `offset` |
-| `fridge_assistant.get_prices` | Return the price index per year and how the price of each product changed, also from imported receipts. | optional `search` (adds every price paid) |
+| `fridge_assistant.get_prices` | Return the price index per year and how the price of each product changed. | optional `search` (adds every price paid) |
 | `fridge_assistant.eat_portion` | Mark one portion eaten/binned; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |
 | `fridge_assistant.remove_expired` | Clear out everything past its date in one call. | — |
 | `fridge_assistant.estimate` | Ask AI to estimate shelf life for a product name. | `name` |

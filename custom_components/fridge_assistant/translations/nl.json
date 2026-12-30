@@ -305,6 +305,10 @@
           "name": "Datum toegevoegd",
           "description": "ISO-datum (YYYY-MM-DD) voor elk item zonder eigen datum. Standaard vandaag."
         },
+        "finished_date": {
+          "name": "Datum op",
+          "description": "Voor eten dat al op is, zoals een oude bon. Het gaat meteen naar de geschiedenis. ISO-datum (JJJJ-MM-DD)."
+        },
         "allow_existing_order": {
           "name": "Aan bestaande bestelling toevoegen",
           "description": "Sta extra items toe voor een bestelnummer dat al is toegevoegd."
@@ -323,7 +327,7 @@
     },
     "get_prices": {
       "name": "Prijzen opvragen",
-      "description": "Geef hoe prijzen door de jaren veranderden, ook per product en uit geïmporteerde bonnen.",
+      "description": "Geef hoe prijzen door de jaren veranderden, ook per product.",
       "fields": {
         "search": {
           "name": "Zoeken",

@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import date
 from typing import Any, Iterable
 
-from .amounts import clean_amount, product_name
+from .amounts import product_name
 
 _BASE = {"g": ("g", 1), "kg": ("g", 1000), "ml": ("ml", 1), "l": ("ml", 1000)}
 
@@ -22,39 +22,20 @@ _SAME_SIZE = 1.25
 _MIN_PRODUCTS = 8
 
 
-def clean_purchase(row: dict[str, Any]) -> dict[str, Any] | None:
-    """One bought product, checked, or None when it cannot be used."""
-    try:
-        day = date.fromisoformat(str(row.get("date") or "")[:10]).isoformat()
-        price = round(float(row.get("price")), 4)
-        quantity = float(row.get("quantity") or 1)
-    except (TypeError, ValueError):
-        return None
-    name = str(row.get("name") or "").strip()[:200]
-    if not name or not (0 < price < 100000) or not (0 < quantity < 100000):
-        return None
-    amount = clean_amount(row.get("amount"))
-    unit = str(row.get("unit") or "units").strip().lower()
-    if amount is None or unit not in (*_BASE, "units"):
-        amount = unit = None
-    return {
-        "date": day, "name": name, "price": price, "quantity": quantity,
-        "amount": amount, "unit": unit,
-        "order": str(row.get("order") or "").strip()[:60] or None,
-    }
-
-
 def from_items(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The purchases behind stocked and finished items."""
-    rows = (
-        clean_purchase({
-            "date": i.get("added_date"), "name": i.get("name"),
-            "price": i.get("price"), "amount": i.get("amount"),
-            "unit": i.get("unit"), "order": i.get("order_ref"),
-        })
-        for i in items
-    )
-    return [r for r in rows if r]
+    """What was paid for each item; items without a price are left out."""
+    out = []
+    for i in items:
+        try:
+            day = date.fromisoformat(str(i.get("added_date"))[:10]).isoformat()
+        except ValueError:
+            continue
+        if i.get("name") and i.get("price"):
+            out.append({
+                "date": day, "name": i["name"], "price": i["price"],
+                "amount": i.get("amount"), "unit": i.get("unit"),
+            })
+    return out
 
 
 def _series(purchases: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
@@ -78,7 +59,7 @@ def _series(purchases: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 
 def _mean(rows: list[dict[str, Any]]) -> float:
-    return sum(r["each"] * r["quantity"] for r in rows) / sum(r["quantity"] for r in rows)
+    return sum(r["each"] for r in rows) / len(rows)
 
 
 def _solve(matrix: list[list[float]], right: list[float]) -> list[float | None]:
@@ -121,9 +102,9 @@ def price_index(purchases: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if len(years) > 1:
             seen.append({
                 y: (
-                    sum(math.log(r["each"]) * r["price"] * r["quantity"] for r in rs)
-                    / sum(r["price"] * r["quantity"] for r in rs),
-                    sum(r["price"] * r["quantity"] for r in rs),
+                    sum(math.log(r["each"]) * r["price"] for r in rs)
+                    / sum(r["price"] for r in rs),
+                    sum(r["price"] for r in rs),
                 )
                 for y, rs in years.items()
             })
@@ -165,12 +146,13 @@ def price_index(purchases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def price_history(purchases: list[dict[str, Any]]) -> dict[str, Any]:
+def price_history(items: Iterable[dict[str, Any]]) -> dict[str, Any]:
     """The index, and every product bought on more than one day.
 
     A product's prices are all given for the pack size bought last, so they
     can be compared at a glance.
     """
+    purchases = from_items(items)
     products = []
     for rows in _series(purchases):
         rows.sort(key=lambda r: r["date"])

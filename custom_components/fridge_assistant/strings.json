@@ -305,6 +305,10 @@
           "name": "Date added",
           "description": "ISO date (YYYY-MM-DD), used for every item without its own. Defaults to today."
         },
+        "finished_date": {
+          "name": "Date finished",
+          "description": "For food that is already eaten, such as an old receipt. It goes straight to the history. ISO date (YYYY-MM-DD)."
+        },
         "allow_existing_order": {
           "name": "Add to existing order",
           "description": "Allow more items for an order number that was added before."
@@ -323,7 +327,7 @@
     },
     "get_prices": {
       "name": "Get prices",
-      "description": "Return how prices changed over the years and per product, also from imported receipts.",
+      "description": "Return how prices changed over the years and per product.",
       "fields": {
         "search": {
           "name": "Search",

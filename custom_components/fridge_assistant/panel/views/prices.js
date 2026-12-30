@@ -3,7 +3,6 @@
 
 import { esc, fmtAmount, fmtDate, fmtPrice, parseISO } from "../lib/format.js";
 import { lineChart } from "../lib/chart.js";
-import { parseCsv } from "../lib/csv.js";
 import { openSurface } from "../lib/surface.js";
 
 const PAGE = 40;
@@ -27,11 +26,6 @@ export function openPrices(panel) {
       <div class="seg" id="pr-sort">${Object.keys(SORTS).map((k) =>
         `<button type="button" data-sort="${k}" class="${k === sort ? "on" : ""}">${panel.t("pricesSort", k)}</button>`).join("")}</div>
       <div id="pr-list"></div>
-    </div>
-    <div class="pr-import">
-      <p class="st-none">${panel.t("pricesImportHint")}</p>
-      <label class="btn ghost" for="pr-file"><ha-icon icon="mdi:file-upload-outline"></ha-icon> ${panel.t("pricesImportBtn")}</label>
-      <input type="file" id="pr-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">
     </div>
   `, { prefer: "drawer", wide: true });
   const q = (s) => h.modal.querySelector(s);
@@ -128,22 +122,6 @@ export function openPrices(panel) {
     if (data.products.length) renderList();
   }
 
-  async function importFile(file) {
-    let rows = [];
-    try { rows = parseCsv(await file.text()); } catch (_) { /* told below */ }
-    if (!rows.length || !["date", "name", "price"].every((k) => k in rows[0])) {
-      panel._toast(panel.t("pricesImportBad"), { type: "bad" });
-      return;
-    }
-    try {
-      const res = await panel._call("import_purchases", { rows });
-      panel._toast(panel.t("pricesImported", res.imported, res.skipped), res.imported ? {} : { type: "bad" });
-      await load();
-    } catch (e) {
-      panel._toast(panel.t("errorPrefix") + esc(e.message || e), { type: "bad" });
-    }
-  }
-
   q("#pr-close").addEventListener("click", h.close);
   q("#pr-search").addEventListener("input", () => { shown = PAGE; openRow = null; renderList(); });
   q("#pr-sort").querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", () => {
@@ -151,10 +129,5 @@ export function openPrices(panel) {
     q("#pr-sort").querySelectorAll("[data-sort]").forEach((x) => x.classList.toggle("on", x === b));
     renderList();
   }));
-  q("#pr-file").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    e.target.value = ""; // so the same file can be chosen again
-    if (file) await importFile(file);
-  });
   load();
 }

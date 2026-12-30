@@ -223,6 +223,7 @@ ADD_ITEMS_SCHEMA = vol.Schema(
                     vol.Required("name"): cv.string,
                     vol.Optional("added_date"): _iso_date,
                     vol.Optional("expiry_date"): _iso_date,
+                    vol.Optional("finished_date"): _past_date,
                     # Identical packs; each becomes an item of its own.
                     vol.Optional("count", default=1): vol.All(
                         vol.Coerce(int), vol.Range(min=1, max=50)
@@ -232,6 +233,8 @@ ADD_ITEMS_SCHEMA = vol.Schema(
         ),
         vol.Optional("order_ref"): cv.string,
         vol.Optional("added_date"): _iso_date,
+        # Already eaten, such as an old receipt: straight to the history.
+        vol.Optional("finished_date"): _past_date,
         vol.Optional("allow_existing_order", default=False): cv.boolean,
     }
 )
@@ -521,7 +524,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def handle_add_items(call: ServiceCall) -> ServiceResponse:
         runtime = _get_runtime(hass)
-        shared = {k: call.data[k] for k in ("order_ref", "added_date") if k in call.data}
+        shared = {
+            k: call.data[k]
+            for k in ("order_ref", "added_date", "finished_date")
+            if k in call.data
+        }
         rows = []
         for row in call.data["items"]:
             data = {**shared, **row}
@@ -544,6 +551,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             "items": [
                 {k: i.get(k) for k in ("id", "code", "name", "price", "expiry_date")}
                 for i in added
+                if i["id"] in runtime.store.items
             ],
         }
 
@@ -552,7 +560,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def handle_get_prices(call: ServiceCall) -> ServiceResponse:
         result = await hass.async_add_executor_job(
-            price_history, _get_runtime(hass).store.all_purchases()
+            price_history, _get_runtime(hass).store.known_items()
         )
         needle = str(call.data.get("search") or "").casefold()
         products = [p for p in result["products"] if needle in p["name"].casefold()]

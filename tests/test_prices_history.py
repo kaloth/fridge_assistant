@@ -1,6 +1,5 @@
 """Price history: like with like, and the index over the years."""
 
-import asyncio
 import unittest
 
 from tests.hastubs import fake_hass, load_module
@@ -9,11 +8,8 @@ prices = load_module("prices")
 store_mod = load_module("store")
 
 
-def buy(date, name, price, amount=None, unit=None, quantity=1, order=None):
-    return prices.clean_purchase({
-        "date": date, "name": name, "price": price, "amount": amount,
-        "unit": unit, "quantity": quantity, "order": order,
-    })
+def buy(day, name, price, amount=None, unit=None):
+    return {"added_date": day, "name": name, "price": price, "amount": amount, "unit": unit}
 
 
 class TestHistory(unittest.TestCase):
@@ -39,13 +35,9 @@ class TestHistory(unittest.TestCase):
             buy("2020-01-01", "Rice", 2, 1, "kg"), buy("2021-01-01", "rice", 3, 1000, "g"))
         self.assertEqual(p["change"], 50)
 
-    def test_nonsense_is_refused(self):
-        for bad in ({}, {"date": "x", "name": "A", "price": 1},
-                    {"date": "2020-01-01", "name": "", "price": 1},
-                    {"date": "2020-01-01", "name": "A", "price": "free"},
-                    {"date": "2020-01-01", "name": "A", "price": -1},
-                    {"date": "2020-01-01", "name": "A", "price": "nan"}):
-            self.assertIsNone(prices.clean_purchase(bad), bad)
+    def test_unpriced_and_undated_items_are_left_out(self):
+        self.assertEqual(prices.from_items(
+            [buy("2020-01-01", "A", None), buy(None, "A", 1), buy("x", "A", 1)]), [])
 
     def test_index_finds_the_rise_with_gaps_in_the_data(self):
         level = {2020: 1.0, 2021: 1.1, 2022: 1.32}
@@ -54,32 +46,26 @@ class TestHistory(unittest.TestCase):
             for n in range(30) for y in level if (n + y) % 3  # each skips a year
         ]
         self.assertEqual(
-            [(i["year"], i["index"]) for i in prices.price_index(rows)],
+            [(i["year"], i["index"]) for i in prices.price_index(prices.from_items(rows))],
             [(2020, 100.0), (2021, 110.0), (2022, 132.0)])
 
     def test_index_needs_enough_products(self):
-        self.assertEqual(prices.price_index(
-            [buy(f"{y}-01-01", "Milk", 1) for y in (2020, 2021)]), [])
+        self.assertEqual(prices.price_index(prices.from_items(
+            [buy(f"{y}-01-01", "Milk", 1) for y in (2020, 2021)])), [])
 
 
-class TestImport(unittest.TestCase):
-    def test_import_twice_and_own_orders_win(self):
+class TestOldReceipts(unittest.TestCase):
+    def test_eaten_items_count_for_prices_not_for_how_long_food_lasts(self):
         store = store_mod.FridgeStore(fake_hass("en"))
-        rows = [
-            {"date": "2020-01-01", "name": "Milk", "price": "1.00", "order": "1"},
-            {"date": "2021-01-01", "name": "Milk", "price": "1.10", "order": "2"},
-            {"date": "2019-01-01", "name": "Milk", "price": "0.90"},
-            {"date": "?", "name": "Milk", "price": "1"},
-        ]
-        for _ in range(2):
-            self.assertEqual(
-                asyncio.run(store.async_import_purchases(rows)), {"imported": 3, "skipped": 1})
-            self.assertEqual(len(store.purchases), 3)
-        self.assertEqual(store.items, {})
-        store.add_item(store.build_item(
-            {"name": "Milk", "price": 1.1, "added_date": "2021-01-01", "order_ref": "2"}))
-        self.assertEqual(len(store.all_purchases()), 3)
-        self.assertEqual(prices.price_history(store.all_purchases())["products"][0]["times"], 3)
+        for day, price in (("2020-01-01", 1.0), ("2021-01-01", 1.1)):
+            item = store.add_item(store.build_item(
+                {"name": "Milk", "price": price, "added_date": day, "order_ref": day}))
+            store.complete_item(item["id"], "eaten", finished_date=day)
+        store.add_item(store.build_item({"name": "Milk", "price": 1.2}))
+        (p,) = prices.price_history(store.known_items())["products"]
+        self.assertEqual((p["times"], p["first_price"], p["last_price"]), (3, 1.0, 1.2))
+        stats = store.stats()
+        self.assertEqual((stats["packs"], stats["wasted"], stats["lasts"]), (3, 0, []))
 
 
 if __name__ == "__main__":

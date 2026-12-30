@@ -213,6 +213,9 @@ add_items:
     added_date:
       selector:
         date:
+    finished_date:
+      selector:
+        date:
     allow_existing_order:
       default: false
       selector:

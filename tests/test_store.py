@@ -1,6 +1,7 @@
 """Store logic: building items, updating, completing, matching templates."""
 
 import unittest
+from unittest import mock
 
 from tests.hastubs import fake_hass, load_module
 
@@ -93,10 +94,11 @@ class TestCompleteRestore(unittest.TestCase):
 
     def test_history_is_capped(self):
         store = make_store()
-        for i in range(const.MAX_HISTORY + 25):
-            item = store.add_item(store.build_item({"name": f"i{i}"}))
-            store.complete_item(item["id"], "tossed")
-        self.assertEqual(len(store.history), const.MAX_HISTORY)
+        with mock.patch.object(store_mod, "MAX_HISTORY", 50):
+            for i in range(75):
+                item = store.add_item(store.build_item({"name": f"i{i}"}))
+                store.complete_item(item["id"], "tossed")
+        self.assertEqual(len(store.history), 50)
 
 
 class TestMatchTemplate(unittest.TestCase):

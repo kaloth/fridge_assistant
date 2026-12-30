@@ -173,12 +173,18 @@ class FridgeRuntime:
         for data in rows:
             if by is not None:
                 data = {**data, "added_by": by, "added_by_name": by_name}
-            added.append(
-                self.store.add_item(self.store.build_item(data, self.code_format))
-            )
+            item = self.store.add_item(self.store.build_item(data, self.code_format))
+            added.append(item)
+            if data.get("finished_date"):
+                self.store.complete_item(
+                    item["id"], ACTION_EATEN, by=by, by_name=by_name,
+                    finished_date=data["finished_date"],
+                )
         if added:
             await self.async_changed()
         for item in added:
+            if item["id"] not in self.store.items:
+                continue  # finished long ago; nothing new in the fridge
             self.hass.bus.async_fire(
                 EVENT_ITEM_ADDED,
                 {"id": item["id"], "code": item["code"], "name": item["name"]},

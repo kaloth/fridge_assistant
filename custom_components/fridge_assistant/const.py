@@ -14,8 +14,6 @@ DOMAIN: Final = "fridge_assistant"
 # original Dutch ones. See FridgeDataStore._async_migrate_func in store.py.
 STORAGE_VERSION: Final = 4
 STORAGE_KEY: Final = "fridge_assistant.data"
-PURCHASES_KEY: Final = "fridge_assistant.purchases"
-MAX_PURCHASES: Final = 50000
 
 # Frontend panel / static
 URL_BASE: Final = "/fridge_assistant_static"
@@ -206,8 +204,8 @@ PORTION_ACTIONS: Final = (ACTION_PORTION_EATEN, ACTION_PORTION_TOSSED)
 MAX_PORTIONS: Final = 24
 # Rolling window kept in storage. The whole store blob is loaded in memory and
 # rewritten on every save, so history is capped rather than unbounded.
-# Sized for roughly a year of a full weekly grocery shop.
-MAX_HISTORY: Final = 5000
+# Sized for years of a full weekly grocery shop, so prices can be compared.
+MAX_HISTORY: Final = 20000
 
 # What the date on the pack means (optional; None = not recorded).
 DATE_TYPE_USE_BY: Final = "use_by"

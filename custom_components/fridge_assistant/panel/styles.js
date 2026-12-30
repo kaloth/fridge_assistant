@@ -212,9 +212,6 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .pr-paid{max-height:210px;overflow-y:auto;}
 .pr-paid .d-row{font-size:13px;}
 .pr-more{width:100%;margin-top:10px;}
-.pr-import{margin-top:22px;padding-top:12px;border-top:1px solid var(--fa-line);}
-.pr-import input{position:absolute;width:1px;height:1px;opacity:0;}
-.pr-import input:focus-visible+label,.pr-import label:has(+input:focus-visible){outline:2px solid var(--fa-accent);}
 #pr-products .seg{margin:10px 0 6px;}
 .ch{position:relative;}
 .ch svg{display:block;touch-action:pan-y;}
