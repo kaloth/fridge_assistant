@@ -87,12 +87,12 @@ full undo. It works completely offline; everything that uses the internet is opt
 <table>
 <tr>
 <td width="50%">
-<img src="screenshots/inventory-list.jpg" alt="Inventory list with location filters and expiry status">
-<p align="center"><sub>The inventory panel — filter by location, see what's expiring at a glance.</sub></p>
+<img src="screenshots/inventory-list.jpg" alt="Inventory list grouped by what to use first">
+<p align="center"><sub>The inventory panel — what to eat first is always on top.</sub></p>
 </td>
 <td width="50%">
-<img src="screenshots/item-detail.jpg" alt="Item detail view with Eaten and Binned actions">
-<p align="center"><sub>Item detail — print a sticker, edit, or finish it as eaten/binned.</sub></p>
+<img src="screenshots/item-detail.jpg" alt="Item drawer with portions and Eaten and Binned actions">
+<p align="center"><sub>Item detail — finish a batch portion by portion, print stickers or edit.</sub></p>
 </td>
 </tr>
 <tr>
@@ -106,6 +106,29 @@ full undo. It works completely offline; everything that uses the internet is opt
 </td>
 </tr>
 </table>
+
+<table>
+<tr>
+<td width="25%">
+<img src="screenshots/statistics.jpg" alt="Statistics with spend per category">
+<p align="center"><sub>What you spent, ate and binned.</sub></p>
+</td>
+<td width="25%">
+<img src="screenshots/prices-over-time.jpg" alt="Cost of the same groceries over the years">
+<p align="center"><sub>What the same groceries cost over the years.</sub></p>
+</td>
+<td width="25%">
+<img src="screenshots/price-changes.jpg" alt="Year on year price rise next to official inflation">
+<p align="center"><sub>Your inflation next to the official figure.</sub></p>
+</td>
+<td width="25%">
+<img src="screenshots/product-price.jpg" alt="Price chart of one product">
+<p align="center"><sub>Every price you paid for a product.</sub></p>
+</td>
+</tr>
+</table>
+
+<sub>The app screenshots show made-up data.</sub>
 
 ## How it works
 
