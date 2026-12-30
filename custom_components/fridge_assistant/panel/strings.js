@@ -74,6 +74,9 @@ export const STRINGS = {
     addItemBtn: '<ha-icon icon="mdi:plus"></ha-icon> Item toevoegen',
     useFirst: '<ha-icon icon="mdi:clock-alert-outline"></ha-icon> Als eerste op',
     nothingFound: "Niets gevonden.",
+    filterShowing: (n, total) => `${n} van ${total}`,
+    filterRemove: (label) => `Filter ${label} weghalen`,
+    filterClear: "Wis filters",
     printSticker: "Print sticker",
 
     addNamePlaceholder: "Wat leg je erin? bv. krop sla",
@@ -364,6 +367,9 @@ export const STRINGS = {
     addItemBtn: '<ha-icon icon="mdi:plus"></ha-icon> Add item',
     useFirst: '<ha-icon icon="mdi:clock-alert-outline"></ha-icon> Use first',
     nothingFound: "Nothing found.",
+    filterShowing: (n, total) => `Showing ${n} of ${total}`,
+    filterRemove: (label) => `Remove filter ${label}`,
+    filterClear: "Clear all",
     printSticker: "Print sticker",
 
     addNamePlaceholder: "What are you putting in? e.g. lettuce",

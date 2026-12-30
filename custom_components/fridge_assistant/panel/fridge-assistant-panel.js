@@ -216,6 +216,7 @@ class FridgeAssistantPanel extends HTMLElement {
           </div>
         </header>
         <nav class="filters" id="filters"></nav>
+        <div class="fsum" id="filter-summary" aria-live="polite"></div>
         <main id="list"><div class="loading">${this.t("loading")}</div></main>
       </div>
       <button class="fab fab-scan" id="fab-scan" aria-label="${this.t("scanAria")}"><ha-icon icon="mdi:barcode-scan"></ha-icon></button>
@@ -273,64 +274,94 @@ class FridgeAssistantPanel extends HTMLElement {
     `;
   }
 
+  /* Which filters are on, as [property, label] pairs. */
+  _activeFilters() {
+    const out = [];
+    if (this._filterLoc !== "all") {
+      const m = this._locMeta(this._filterLoc);
+      out.push(["_filterLoc", `${m.emoji || ""} ${m.label || this._filterLoc}`]);
+    }
+    if (this._filterKind !== "all") {
+      const m = this._kindMeta(this._filterKind);
+      out.push(["_filterKind", `${m.emoji || ""} ${m.short || m.label}`]);
+    }
+    if (this._filterCat !== "all") {
+      const m = this._catMeta(this._filterCat);
+      out.push(["_filterCat", `${m.emoji || ""} ${m.label || this._filterCat}`]);
+    }
+    return out;
+  }
+
+  _clearFilters() {
+    this._filterLoc = this._filterKind = this._filterCat = "all";
+    this._renderFilters();
+    this._renderList();
+  }
+
   _renderFilters() {
-    const { locations, counts, kinds } = this._state;
+    const { locations, counts, kinds, items } = this._state;
     const el = this.shadowRoot.getElementById("filters");
-    const locChip = (key, label, count) =>
-      `<button class="chip ${this._filterLoc === key ? "active" : ""}" data-loc="${key}">${label} <span class="chip-n">${count}</span></button>`;
-    let html = locChip("all", this.t("all"), counts.total);
-    for (const loc of locations) {
-      const m = this._locMeta(loc);
-      html += locChip(loc, `${m.emoji || ""} ${m.label || loc}`, counts.by_location[loc] || 0);
-    }
+    const count = (get) => items.reduce((n, i) => { const k = get(i); n[k] = (n[k] || 0) + 1; return n; }, {});
+    const chip = (prop, key, label, n) =>
+      `<button class="chip ${this[prop] === key ? "active" : ""}" aria-pressed="${this[prop] === key}" data-filter="${prop}" data-key="${key}">${label} <span class="chip-n">${n || 0}</span></button>`;
 
-    const kindKeys = Object.keys(kinds || {});
-    if (kindKeys.length) {
-      const kindCounts = {};
-      for (const i of this._state.items) {
-        const k = this._kindOf(i);
-        kindCounts[k] = (kindCounts[k] || 0) + 1;
-      }
-      const kindChip = (key, label, count) =>
-        `<button class="chip ${this._filterKind === key ? "active" : ""}" data-kind="${key}">${label} <span class="chip-n">${count}</span></button>`;
-      html += `<span class="chip-sep"></span>`;
-      html += kindChip("all", this.t("all"), counts.total);
-      for (const k of kindKeys) {
-        const km = this._kindMeta(k);
-        html += kindChip(k, `${km.emoji || ""} ${km.short || km.label}`, kindCounts[k] || 0);
-      }
-    }
+    // "All" stands for no filter whatsoever; a second tap on a chip lifts it.
+    const none = !this._activeFilters().length;
+    const locs = `<button class="chip ${none ? "active" : ""}" aria-pressed="${none}" data-filter="all">${this.t("all")} <span class="chip-n">${counts.total}</span></button>`
+      + locations.map((k) => {
+        const m = this._locMeta(k);
+        return chip("_filterLoc", k, `${m.emoji || ""} ${m.label || k}`, counts.by_location[k]);
+      }).join("");
 
-    // Category chips: only categories that actually hold items (the full
-    // catalogue would flood the bar), plus the active one so an emptied
-    // filter can still be tapped back to "all".
-    const catCounts = {};
-    for (const i of this._state.items) {
-      catCounts[i.category] = (catCounts[i.category] || 0) + 1;
-    }
-    const catKeys = Object.keys(this._state.categories || {})
-      .filter((k) => catCounts[k] || k === this._filterCat);
-    if (catKeys.length) {
-      const catChip = (key, label, count) =>
-        `<button class="chip ${this._filterCat === key ? "active" : ""}" data-cat="${key}">${label} <span class="chip-n">${count}</span></button>`;
-      html += `<span class="chip-sep"></span>`;
-      html += catChip("all", this.t("all"), counts.total);
-      for (const k of catKeys) {
-        const cm = this._catMeta(k);
-        html += catChip(k, `${cm.emoji || ""} ${cm.label || k}`, catCounts[k] || 0);
-      }
-    }
+    const kindCounts = count((i) => this._kindOf(i));
+    const kindChips = Object.keys(kinds || {}).map((k) => {
+      const m = this._kindMeta(k);
+      return chip("_filterKind", k, `${m.emoji || ""} ${m.short || m.label}`, kindCounts[k]);
+    }).join("");
 
-    el.innerHTML = html;
-    el.querySelectorAll("[data-loc]").forEach((b) =>
-      b.addEventListener("click", () => { this._filterLoc = b.dataset.loc; this._renderFilters(); this._renderList(); })
+    // Only categories that actually hold items (the full catalogue would
+    // flood the bar), plus the active one so it can still be lifted.
+    const catCounts = count((i) => i.category);
+    const catChips = Object.keys(this._state.categories || {})
+      .filter((k) => catCounts[k] || k === this._filterCat)
+      .map((k) => {
+        const m = this._catMeta(k);
+        return chip("_filterCat", k, `${m.emoji || ""} ${m.label || k}`, catCounts[k]);
+      }).join("");
+
+    // One swipeable row on phones; on wider screens each group wraps, so a
+    // mouse can reach every chip.
+    el.innerHTML = [locs, kindChips, catChips].filter(Boolean)
+      .map((g) => `<div class="fgroup">${g}</div>`).join(`<span class="chip-sep"></span>`);
+    el.querySelectorAll("[data-filter]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const { filter, key } = b.dataset;
+        if (filter === "all") { this._clearFilters(); return; }
+        this[filter] = this[filter] === key ? "all" : key;
+        this._renderFilters();
+        this._renderList();
+      })
     );
-    el.querySelectorAll("[data-kind]").forEach((b) =>
-      b.addEventListener("click", () => { this._filterKind = b.dataset.kind; this._renderFilters(); this._renderList(); })
-    );
-    el.querySelectorAll("[data-cat]").forEach((b) =>
-      b.addEventListener("click", () => { this._filterCat = b.dataset.cat; this._renderFilters(); this._renderList(); })
-    );
+    this._renderFilterSummary();
+  }
+
+  /* Says what the list is narrowed to, wherever the chips are scrolled. */
+  _renderFilterSummary() {
+    const el = this.shadowRoot.getElementById("filter-summary");
+    const active = this._activeFilters();
+    if (!active.length) { el.innerHTML = ""; return; }
+    el.innerHTML = `
+      <span class="fsum-n">${this.t("filterShowing", this._filteredItems().length, this._state.counts.total)}</span>
+      ${active.map(([prop, label]) => `<button class="fsum-x" data-lift="${prop}" aria-label="${esc(this.t("filterRemove", label.trim()))}">${esc(label)} <ha-icon icon="mdi:close"></ha-icon></button>`).join("")}
+      ${active.length > 1 ? `<button class="link" id="fsum-clear">${this.t("filterClear")}</button>` : ""}`;
+    el.querySelectorAll("[data-lift]").forEach((b) =>
+      b.addEventListener("click", () => {
+        this[b.dataset.lift] = "all";
+        this._renderFilters();
+        this._renderList();
+      }));
+    const clear = el.querySelector("#fsum-clear");
+    if (clear) clear.addEventListener("click", () => this._clearFilters());
   }
 
   _filteredItems() {
@@ -349,6 +380,7 @@ class FridgeAssistantPanel extends HTMLElement {
 
   _renderList() {
     if (!this._state) return;
+    this._renderFilterSummary(); // its count follows the search box too
     const list = this.shadowRoot.getElementById("list");
     const items = this._filteredItems();
     const lang = this._lang();

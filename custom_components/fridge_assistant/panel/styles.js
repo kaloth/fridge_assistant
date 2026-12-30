@@ -86,6 +86,18 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
   margin:0 calc(-1 * var(--fa-gr)) 0 calc(-1 * var(--fa-gl));
   padding:12px var(--fa-gr) 14px var(--fa-gl);}
 .filters::-webkit-scrollbar{display:none;}
+.fgroup{display:contents;}
+@media (min-width:640px){
+  .filters{flex-direction:column;overflow-x:visible;gap:8px;}
+  .fgroup{display:flex;flex-wrap:wrap;gap:8px;}
+  .filters .chip-sep{display:none;}
+}
+.fsum{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.fsum:not(:empty){margin:2px 0 12px;}
+.fsum-n{font-size:13px;font-weight:700;color:var(--fa-muted);}
+.fsum-x{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:0;border-radius:999px;
+  background:var(--fa-accent-soft);color:var(--fa-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.fsum-x ha-icon{--mdc-icon-size:15px;}
 .chip{white-space:nowrap;border:1px solid var(--fa-line);background:var(--fa-card);
   color:var(--fa-text);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;
   cursor:pointer;box-shadow:var(--fa-shadow-s);
