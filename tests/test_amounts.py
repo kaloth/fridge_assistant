@@ -20,6 +20,14 @@ class TestReading(unittest.TestCase):
         for text in ("Mango", "50/50 bread", "7up", "Juice 100%", "0g", "", None):
             self.assertIsNone(amounts.parse_amount(text), text)
 
+    def test_product_name(self):
+        for text, want in {
+            "Thyme 20g": "Thyme", "Thyme": "Thyme", "Bananas (5 pack)": "Bananas",
+            "Chicken (2 pack) 320g": "Chicken", "Kingsmill 50/50 Bread 800g": "Kingsmill 50/50 Bread",
+            "Tea (20 bags)": "Tea", "500g": "500g", "Cola 6 x 330ml": "Cola", None: "",
+        }.items():
+            self.assertEqual(amounts.product_name(text), want, text)
+
     def test_unit_suits_the_food(self):
         for args, want in {
             ("eggs", "Eggs"): "units", ("dairy", "Semi skimmed milk"): "l",

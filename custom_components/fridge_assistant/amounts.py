@@ -71,6 +71,19 @@ def parse_amount(text: str | None) -> tuple[float, str] | None:
     return None
 
 
+def product_name(name: str | None) -> str:
+    """The name without its size, so 'Thyme 20g' and 'Thyme' are one product."""
+    text = (name or "").strip()
+    while True:
+        for pattern in (rf"\s+{_SIZE_RE.pattern}\s*$", rf"\s*\({_PACK_RE.pattern}\)\s*$"):
+            shorter = re.sub(pattern, "", text, flags=re.I)
+            if shorter and shorter != text:
+                text = shorter
+                break
+        else:
+            return text
+
+
 def exact_amount(text: Any) -> tuple[float, str] | None:
     """The amount if the text is nothing but one: '20g' yes, '2 tubs of 20g' no."""
     text = str(text or "").strip().rstrip(".")

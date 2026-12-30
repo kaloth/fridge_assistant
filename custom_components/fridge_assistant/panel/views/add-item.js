@@ -14,6 +14,7 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
     category: prefill.category || editItem?.category || null,
     kind: editItem?.kind || prefill.kind || "ingredient",
     kindManual: isEdit,
+    expirySource: editItem?.expiry_source || undefined,
     portions: 1,
     aiResult: null,
   };
@@ -164,7 +165,8 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
 
   // Shown when nothing matched, or after the user rejected a wrong guess.
   const showManual = (query, heading) => {
-    m.template_id = null; m.category = null;
+    // An edit keeps the item's own category when no template fits.
+    m.template_id = null; m.category = editItem?.category || null;
     suggestEl.className = "suggest";
     const aiBtn = panel._state.options.ai_enabled
       ? `<button class="s-mini ai" id="s-ai">${panel.t("aiEstimateMini")}</button>` : "";
@@ -191,11 +193,14 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
     suggestAmount(res);
     if (res.template) {
       const t = res.template;
-      m.template_id = t.id; m.category = t.category; setEmoji(t.emoji || "🍽️");
+      // Editing something else (a price, a note) must not swap what the item
+      // already has for the template's; a new name or place may.
+      const sameName = isEdit && query === nameVal.trim();
+      if (!sameName) { m.template_id = t.id; m.category = t.category; setEmoji(t.emoji || "🍽️"); }
       if (!m.kindManual) setKind(panel._kindOf(t));
       const sl = t.shelf_life || {};
       const noHere = sl[m.location] === null || sl[m.location] === undefined;
-      applySuggestion(res.suggestion?.expiry_date, "template");
+      if (!sameName || m.location !== editItem.location) applySuggestion(res.suggestion?.expiry_date, "template");
       suggestEl.className = "suggest ok";
       suggestEl.innerHTML = `
         <button type="button" class="s-take" id="s-take" title="${panel.t("useTemplateNameTitle")}">

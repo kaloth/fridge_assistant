@@ -22,6 +22,7 @@ from .amounts import (
     convert,
     default_unit,
     parse_amount,
+    product_name,
     resolve_amount,
 )
 from .codes import generate_code
@@ -1167,13 +1168,13 @@ class FridgeStore:
             return []
         seen = [*self.items.values(), *((ev.get("item") or {}) for ev in self.history)]
         names = {
-            _normalize(i.get("name") or "") for i in seen if norm(i.get("barcode")) == code
+            _normalize(product_name(i.get("name"))) for i in seen if norm(i.get("barcode")) == code
         } - {""}
         found = [
             i
             for i in self.items.values()
             if norm(i.get("barcode")) == code
-            or (not norm(i.get("barcode")) and _normalize(i.get("name") or "") in names)
+            or (not norm(i.get("barcode")) and _normalize(product_name(i.get("name"))) in names)
         ]
 
         def use_first(item: dict[str, Any]) -> tuple:
@@ -1253,7 +1254,7 @@ class FridgeStore:
                 group["wasted"] += lost
             if lost:
                 row = tossed.setdefault(
-                    item.get("name") or "", {"wasted": 0.0, "packs": 0}
+                    product_name(item.get("name")), {"wasted": 0.0, "packs": 0}
                 )
                 row["wasted"] += lost
                 row["packs"] += 1
@@ -1264,7 +1265,7 @@ class FridgeStore:
         for snap, action, day in finished:
             start, end = parse_date(snap.get("added_date")), parse_date(day)
             if action == ACTION_EATEN and start and end and in_period(snap):
-                spans.setdefault(snap.get("name") or "", []).append(
+                spans.setdefault(product_name(snap.get("name")), []).append(
                     (day, max(0, (end - start).days))
                 )
         lasts = [
