@@ -179,9 +179,12 @@ class FridgeRuntime:
         action: str,
         by: str | None = None,
         by_name: str | None = None,
+        finished_date: str | None = None,
     ) -> dict[str, Any] | None:
         """Complete an item (eaten/tossed); None when the id is unknown."""
-        event = self.store.complete_item(item_id, action, by=by, by_name=by_name)
+        event = self.store.complete_item(
+            item_id, action, by=by, by_name=by_name, finished_date=finished_date
+        )
         if event is None:
             return None
         await self.async_changed()
@@ -195,10 +198,12 @@ class FridgeRuntime:
         action: str = ACTION_EATEN,
         by: str | None = None,
         by_name: str | None = None,
+        finished_date: str | None = None,
     ) -> dict[str, Any] | str:
         """Consume one portion; returns the store result or its error key."""
         result = self.store.consume_portion(
-            item_id, portion=portion, action=action, by=by, by_name=by_name
+            item_id, portion=portion, action=action, by=by, by_name=by_name,
+            finished_date=finished_date,
         )
         if isinstance(result, str):
             return result

@@ -17,6 +17,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 
 from .ai import AIEstimateError, async_estimate
 from .codes import split_portion_code
@@ -24,6 +25,7 @@ from .const import (
     ACTION_EATEN,
     CONF_AI_ENABLED,
     CONF_PRINTER_ENABLED,
+    DATE_TYPES,
     DOMAIN,
     HISTORY_ACTIONS,
     LEGACY_LOCATIONS,
@@ -34,6 +36,7 @@ from .const import (
     shared_text,
 )
 from .coordinator import FridgeRuntime, get_runtime
+from .store import parse_date, wasted_cost
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,6 +86,8 @@ SERVICE_ADD_TEMPLATE = "add_template"
 SERVICE_PRINT_STICKER = "print_sticker"
 SERVICE_EXPORT_LABEL = "export_label"
 SERVICE_RUN_CHECK = "run_check"
+SERVICE_LIST_ITEMS = "list_items"
+SERVICE_GET_HISTORY = "get_history"
 
 _ALL_SERVICES = [
     SERVICE_ADD_ITEM,
@@ -96,6 +101,8 @@ _ALL_SERVICES = [
     SERVICE_PRINT_STICKER,
     SERVICE_EXPORT_LABEL,
     SERVICE_RUN_CHECK,
+    SERVICE_LIST_ITEMS,
+    SERVICE_GET_HISTORY,
 ]
 
 _SAMPLE_ITEM = {
@@ -121,6 +128,16 @@ EXPORT_LABEL_SCHEMA = vol.Schema(
     }
 )
 
+def _past_date(value: Any) -> str:
+    """Validate an ISO date that is today or earlier."""
+    day = parse_date(str(value))
+    if day is None:
+        raise vol.Invalid("expected a date as YYYY-MM-DD")
+    if day > dt_util.now().date():
+        raise vol.Invalid("date is in the future")
+    return day.isoformat()
+
+
 ADD_ITEM_SCHEMA = vol.Schema(
     {
         vol.Optional("name"): cv.string,
@@ -143,6 +160,29 @@ ADD_ITEM_SCHEMA = vol.Schema(
         vol.Optional("icon"): cv.string,
         vol.Optional("photo"): cv.string,
         vol.Optional("notes"): cv.string,
+        vol.Optional("barcode"): cv.string,
+        vol.Optional("price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+        vol.Optional("order_ref"): cv.string,
+        vol.Optional("date_type"): vol.In(DATE_TYPES),
+        vol.Optional("estimate_expiry", default=True): cv.boolean,
+    }
+)
+
+LIST_ITEMS_SCHEMA = vol.Schema(
+    {
+        vol.Optional("search"): cv.string,
+        vol.Optional("location"): vol.In([*LOCATIONS, *LEGACY_LOCATIONS]),
+        vol.Optional("category"): cv.string,
+        vol.Optional("expiring_within_days"): vol.Coerce(int),
+    }
+)
+
+GET_HISTORY_SCHEMA = vol.Schema(
+    {
+        vol.Optional("limit", default=50): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=200)
+        ),
+        vol.Optional("offset", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
     }
 )
 
@@ -156,6 +196,7 @@ COMPLETE_ITEM_SCHEMA = vol.Schema(
     {
         vol.Required("id"): cv.string,
         vol.Required("action"): vol.In(HISTORY_ACTIONS),
+        vol.Optional("finished_date"): _past_date,
     }
 )
 
@@ -167,6 +208,7 @@ EAT_PORTION_SCHEMA = vol.Schema(
         vol.Optional("code"): cv.string,
         vol.Optional("portion"): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Optional("action", default=ACTION_EATEN): vol.In(HISTORY_ACTIONS),
+        vol.Optional("finished_date"): _past_date,
     }
 )
 
@@ -223,7 +265,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
         runtime = _get_runtime(hass)
         by, by_name = await runtime.async_user_attrs(call.context.user_id)
         event = await runtime.async_complete_item(
-            call.data["id"], call.data["action"], by=by, by_name=by_name
+            call.data["id"], call.data["action"], by=by, by_name=by_name,
+            finished_date=call.data.get("finished_date"),
         )
         if event is None:
             raise HomeAssistantError(shared_text(hass, "item_not_found", id=call.data["id"]))
@@ -249,7 +292,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
             item_id = item["id"]
         by, by_name = await runtime.async_user_attrs(call.context.user_id)
         result = await runtime.async_consume_portion(
-            item_id, portion=portion, action=call.data["action"], by=by, by_name=by_name
+            item_id, portion=portion, action=call.data["action"], by=by, by_name=by_name,
+            finished_date=call.data.get("finished_date"),
         )
         if isinstance(result, str):
             if result == "item_not_found":
@@ -380,6 +424,30 @@ def async_setup_services(hass: HomeAssistant) -> None:
         runtime = _get_runtime(hass)
         await runtime.async_run_expiry_check()
 
+    async def handle_list_items(call: ServiceCall) -> ServiceResponse:
+        items = _get_runtime(hass).store.list_items(**call.data)
+        return {"items": items, "count": len(items)}
+
+    async def handle_get_history(call: ServiceCall) -> ServiceResponse:
+        page = _get_runtime(hass).store.history_page(
+            call.data["limit"], call.data["offset"]
+        )
+        events = []
+        for event in page["events"]:
+            snap = {k: v for k, v in (event.get("item") or {}).items() if k != "photo"}
+            events.append(
+                {**event, "item": snap, "wasted_cost": wasted_cost(event)}
+            )
+        return {**page, "events": events}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_LIST_ITEMS, handle_list_items,
+        schema=LIST_ITEMS_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_GET_HISTORY, handle_get_history,
+        schema=GET_HISTORY_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_ITEM, handle_add_item,
         schema=ADD_ITEM_SCHEMA, supports_response=SupportsResponse.OPTIONAL,

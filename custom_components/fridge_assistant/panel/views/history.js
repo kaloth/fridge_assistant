@@ -1,7 +1,7 @@
 /* Paged history (newest first) + restore. Drawer on desktop. */
 
 import { MONTHS } from "../strings.js";
-import { esc } from "../lib/format.js";
+import { esc, fmtPrice } from "../lib/format.js";
 import { openSurface } from "../lib/surface.js";
 
 export function relTime(panel, ts) {
@@ -33,6 +33,7 @@ export function historyRow(panel, e) {
   const portionTag = isPortion
     ? ` · ${esc(panel.t("histPortionLabel", e.portion, e.portions_total))}`
     : "";
+  const cost = e.wasted_cost ? ` · ${esc(fmtPrice(panel, e.wasted_cost))}` : "";
   const who = e.by_name
     ? `<span class="who">${panel._avatar(e.by_name, e.by_picture, 18)}${esc(e.by_name)}</span>`
     : `<span class="muted">—</span>`;
@@ -40,7 +41,7 @@ export function historyRow(panel, e) {
     <span class="hi-emoji">${it.emoji || "🍽️"}</span>
     <div class="hi-main">
       <div class="hi-title">${esc(it.name || "?")} ${code ? `<span class="code">${esc(code)}</span>` : ""}</div>
-      <div class="hi-sub2">${act}${portionTag}${it.location ? ` · ${lm.emoji || ""} ${esc(lm.label || it.location)}` : ""}</div>
+      <div class="hi-sub2">${act}${cost}${portionTag}${it.location ? ` · ${lm.emoji || ""} ${esc(lm.label || it.location)}` : ""}</div>
     </div>
     <div class="hi-right">${who}<div class="hi-time">${esc(relTime(panel, e.ts))}</div>
       <div class="hi-btns">

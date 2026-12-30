@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import unicodedata
 import uuid
 from datetime import date, datetime
@@ -22,6 +23,7 @@ from .const import (
     ACTION_TOSSED,
     CATEGORIES,
     CATEGORY_KIND,
+    DATE_TYPES,
     DEFAULT_CATEGORY,
     DEFAULT_CODE_FORMAT,
     DEFAULT_EMOJI,
@@ -108,6 +110,63 @@ def item_age_days(item: dict[str, Any], today: date) -> int | None:
     if added is None:
         return None
     return (today - added).days
+
+
+def clean_price(value: Any) -> float | None:
+    """A price as a non-negative amount with 2 decimals, or None if unusable."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        price = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(price) or price < 0:
+        return None
+    return round(price, 2)
+
+
+def finished_ts(finished_date: str | None = None) -> str:
+    """Timestamp for a history event: now, or midday on an earlier day."""
+    now = dt_util.now()
+    day = parse_date(finished_date)
+    if day is None or day >= now.date():
+        return now.isoformat()
+    return datetime(day.year, day.month, day.day, 12, tzinfo=now.tzinfo).isoformat()
+
+
+def _event_time(event: dict[str, Any]) -> float:
+    try:
+        return datetime.fromisoformat(event["ts"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return 0.0
+
+
+def wasted_cost(event: dict[str, Any]) -> float | None:
+    """What the food tossed in one history event cost, or None if unpriced.
+
+    Each event only counts what *it* threw away, so summing events never
+    counts a portion twice.
+    """
+    item = event.get("item") or {}
+    price = clean_price(item.get("price"))
+    if price is None:
+        return None
+    portions = item.get("portions") or default_portions()
+    action = event.get("action")
+    if action == ACTION_PORTION_TOSSED:
+        tossed = 1
+    elif action in HISTORY_ACTIONS and event.get("portion") is not None:
+        # Finished by consuming its last portion: count only that portion.
+        tossed = sum(
+            1 for p in portions
+            if p.get("n") == event["portion"] and p.get("status") == "tossed"
+        )
+    elif action == ACTION_TOSSED:
+        # Tossed in one go: everything that was still open.
+        tossed = sum(1 for p in portions if p.get("status") == "open")
+    else:
+        tossed = 0
+    return round(price * tossed / len(portions), 2)
 
 
 def template_kind(tpl: dict[str, Any]) -> str:
@@ -462,7 +521,12 @@ class FridgeStore:
         expiry_date = data.get("expiry_date")
         expiry_source = data.get("expiry_source") or SOURCE_MANUAL
         if not expiry_date:
-            days = self.shelf_life_days(template, location)
+            # Opt out of the template guess for food with no date of its own.
+            days = (
+                self.shelf_life_days(template, location)
+                if data.get("estimate_expiry", True)
+                else None
+            )
             if days is not None:
                 base = parse_date(added_date) or today
                 expiry_date = (base + _days(days)).isoformat()
@@ -504,6 +568,13 @@ class FridgeStore:
             # Retail barcode (EAN/UPC) if the item was added by scanning one;
             # lets us recognise the same product next time.
             "barcode": data.get("barcode"),
+            # What this pack cost, which order it came from, and whether the
+            # date on it is a use-by or a best-before.
+            "price": clean_price(data.get("price")),
+            "order_ref": data.get("order_ref"),
+            "date_type": data.get("date_type")
+            if data.get("date_type") in DATE_TYPES
+            else None,
             # Who put it in the fridge (resolved from the HA user by the caller).
             "added_by": data.get("added_by"),
             "added_by_name": data.get("added_by_name"),
@@ -546,6 +617,9 @@ class FridgeStore:
             "expiry_source",
             "notes",
             "barcode",
+            "price",
+            "order_ref",
+            "date_type",
         }
         for key, value in changes.items():
             if key not in allowed:
@@ -563,6 +637,13 @@ class FridgeStore:
                     continue
             if key == "category":
                 value = canonical_category(value)
+            # None clears these; a bad value leaves the stored one alone.
+            if key == "price" and value is not None:
+                value = clean_price(value)
+                if value is None:
+                    continue
+            if key == "date_type" and value is not None and value not in DATE_TYPES:
+                continue
             item[key] = value
         item["updated_at"] = dt_util.now().isoformat()
         return item
@@ -577,13 +658,15 @@ class FridgeStore:
         by: str | None = None,
         by_name: str | None = None,
         portion: int | None = None,
+        finished_date: str | None = None,
     ) -> dict[str, Any] | None:
         """Mark an item done (eaten/tossed): remove it and log a history event.
 
         Stores a compact snapshot of the item so history stays readable even
         after the live item is gone. The list is capped at ``MAX_HISTORY``.
         ``portion`` records which portion triggered an automatic completion,
-        so undoing it can reopen exactly that portion.
+        so undoing it can reopen exactly that portion. ``finished_date``
+        records something that was finished on an earlier day.
         """
         item = self.items.pop(item_id, None)
         if item is None:
@@ -592,7 +675,7 @@ class FridgeStore:
             action = ACTION_EATEN
         event = {
             "id": uuid.uuid4().hex,
-            "ts": dt_util.now().isoformat(),
+            "ts": finished_ts(finished_date),
             "action": action,
             "by": by,
             "by_name": by_name,
@@ -604,10 +687,19 @@ class FridgeStore:
         }
         if portion is not None:
             event["portion"] = portion
-        self.history.insert(0, event)
+        self._log_event(event)
+        return event
+
+    def _log_event(self, event: dict[str, Any]) -> None:
+        """Insert an event, keeping history newest first and capped."""
+        when = _event_time(event)
+        pos = next(
+            (i for i, ev in enumerate(self.history) if _event_time(ev) <= when),
+            len(self.history),
+        )
+        self.history.insert(pos, event)
         if len(self.history) > MAX_HISTORY:
             del self.history[MAX_HISTORY:]
-        return event
 
     # ---- portions ---------------------------------------------------------
 
@@ -683,6 +775,7 @@ class FridgeStore:
         action: str = ACTION_EATEN,
         by: str | None = None,
         by_name: str | None = None,
+        finished_date: str | None = None,
     ) -> dict[str, Any] | str:
         """Mark one portion eaten/tossed; auto-complete on the last one.
 
@@ -718,7 +811,7 @@ class FridgeStore:
                 return "no_open_portions"
 
         target["status"] = "eaten" if action == ACTION_EATEN else "tossed"
-        target["ts"] = dt_util.now().isoformat()
+        target["ts"] = finished_ts(finished_date)
         target["by"] = by
         target["by_name"] = by_name
         item["updated_at"] = dt_util.now().isoformat()
@@ -731,7 +824,8 @@ class FridgeStore:
                 else ACTION_EATEN
             )
             event = self.complete_item(
-                item_id, final_action, by, by_name, portion=target.get("n")
+                item_id, final_action, by, by_name, portion=target.get("n"),
+                finished_date=finished_date,
             )
             return {
                 "event": event,
@@ -743,7 +837,7 @@ class FridgeStore:
 
         event = {
             "id": uuid.uuid4().hex,
-            "ts": dt_util.now().isoformat(),
+            "ts": target["ts"],
             "action": ACTION_PORTION_EATEN
             if action == ACTION_EATEN
             else ACTION_PORTION_TOSSED,
@@ -759,9 +853,7 @@ class FridgeStore:
         # Stamped on the live portion (after the snapshot) so the panel can
         # offer per-portion undo straight from state, without a history query.
         target["event_id"] = event["id"]
-        self.history.insert(0, event)
-        if len(self.history) > MAX_HISTORY:
-            del self.history[MAX_HISTORY:]
+        self._log_event(event)
         return {
             "event": event,
             "portion": target.get("n"),
@@ -831,6 +923,53 @@ class FridgeStore:
 
     def recent_history(self, n: int = 6) -> list[dict[str, Any]]:
         return self.history[: max(0, n)]
+
+    def list_items(
+        self,
+        *,
+        search: str | None = None,
+        location: str | None = None,
+        category: str | None = None,
+        expiring_within_days: int | None = None,
+        today: date | None = None,
+    ) -> list[dict[str, Any]]:
+        """Live items matching every given filter, soonest date first.
+
+        Undated items come last, and are left out when filtering on expiry.
+        Photos are dropped: they are large and no use in an action response.
+        """
+        today = today or dt_util.now().date()
+        needle = _normalize(search or "")
+        out = []
+        for item in self.items.values():
+            if location and item.get("location") != canonical_location(location):
+                continue
+            if category and item.get("category") != canonical_category(category):
+                continue
+            text = _normalize(f"{item.get('name') or ''} {item.get('contents') or ''}")
+            if needle and needle not in text:
+                continue
+            days_left = item_days_left(item, today)
+            if expiring_within_days is not None and (
+                days_left is None or days_left > expiring_within_days
+            ):
+                continue
+            portions = item.get("portions") or default_portions()
+            row = {k: v for k, v in item.items() if k not in ("photo", "portions")}
+            row["days_left"] = days_left
+            row["portions_total"] = len(portions)
+            row["portions_left"] = sum(
+                1 for p in portions if p.get("status") == "open"
+            )
+            out.append(row)
+        out.sort(
+            key=lambda r: (
+                r["days_left"] is None,
+                r["days_left"] or 0,
+                (r.get("name") or "").lower(),
+            )
+        )
+        return out
 
     def expired_items(self, today: date | None = None) -> list[dict[str, Any]]:
         today = today or dt_util.now().date()

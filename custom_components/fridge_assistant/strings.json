@@ -72,6 +72,12 @@
         "letters_first": "Letters first (AB12)",
         "digits_first": "Digits first (12AB)"
       }
+    },
+    "date_type": {
+      "options": {
+        "use_by": "Use by",
+        "best_before": "Best before"
+      }
     }
   },
   "services": {
@@ -105,6 +111,26 @@
         "portions": {
           "name": "Portions",
           "description": "How many portions this batch is split into. Each portion gets its own sticker code (AB12-1, AB12-2, …)."
+        },
+        "price": {
+          "name": "Price",
+          "description": "What the whole item cost."
+        },
+        "order_ref": {
+          "name": "Order number",
+          "description": "Shop order this came from."
+        },
+        "date_type": {
+          "name": "Date type",
+          "description": "Whether the date is a use-by or a best-before."
+        },
+        "barcode": {
+          "name": "Barcode",
+          "description": "Retail barcode (EAN/UPC)."
+        },
+        "estimate_expiry": {
+          "name": "Estimate date",
+          "description": "Guess a date when none is given. Turn off for food with no date on the pack."
         }
       }
     },
@@ -137,6 +163,10 @@
         },
         "action": {
           "name": "Action"
+        },
+        "finished_date": {
+          "name": "Finished on",
+          "description": "ISO date (YYYY-MM-DD) if it was finished on an earlier day. Defaults to now."
         }
       }
     },
@@ -158,6 +188,10 @@
         },
         "action": {
           "name": "Action"
+        },
+        "finished_date": {
+          "name": "Finished on",
+          "description": "ISO date (YYYY-MM-DD) if it was finished on an earlier day. Defaults to now."
         }
       }
     },
@@ -200,6 +234,42 @@
     "run_check": {
       "name": "Run expiry check",
       "description": "Run the check for soon-to-expire items now (event + notification)."
+    },
+    "list_items": {
+      "name": "List items",
+      "description": "Return the items in stock, soonest date first.",
+      "fields": {
+        "search": {
+          "name": "Search",
+          "description": "Text to find in the name or contents."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Only items stored here."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Only items in this category."
+        },
+        "expiring_within_days": {
+          "name": "Expiring within days",
+          "description": "Only items whose date is at most this many days away. Includes expired items."
+        }
+      }
+    },
+    "get_history": {
+      "name": "Get history",
+      "description": "Return eaten and tossed items, newest first, with the cost of what was tossed.",
+      "fields": {
+        "limit": {
+          "name": "Limit",
+          "description": "How many events to return."
+        },
+        "offset": {
+          "name": "Offset",
+          "description": "How many of the newest events to skip."
+        }
+      }
     }
   }
 }

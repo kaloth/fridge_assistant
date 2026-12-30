@@ -30,6 +30,7 @@ from .const import (
     CONF_PRINTER_URL,
     DEFAULT_PRINTER_URL,
     CONF_WARN_DAYS,
+    DATE_TYPES,
     DOMAIN,
     HISTORY_ACTIONS,
     MAX_PORTIONS,
@@ -41,7 +42,7 @@ from .const import (
     shared_text,
 )
 from .coordinator import FridgeRuntime, get_runtime
-from .store import item_age_days, item_days_left, parse_date
+from .store import item_age_days, item_days_left, parse_date, wasted_cost
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,6 +80,11 @@ _ITEM_FIELDS = {
     vol.Optional("expiry_source"): _OPT_STR,
     vol.Optional("notes"): _OPT_STR,
     vol.Optional("barcode"): _OPT_STR,
+    vol.Optional("price"): vol.Any(
+        None, vol.All(vol.Coerce(float), vol.Range(min=0))
+    ),
+    vol.Optional("order_ref"): _OPT_STR,
+    vol.Optional("date_type"): vol.Any(None, vol.In(DATE_TYPES)),
 }
 ITEM_SCHEMA = vol.Schema(_ITEM_FIELDS, extra=vol.REMOVE_EXTRA)
 CHANGES_SCHEMA = vol.Schema(
@@ -142,8 +148,12 @@ def _person_pictures(hass: HomeAssistant) -> dict[str, str]:
 
 
 def _history_event(ev: dict[str, Any], pictures: dict[str, str]) -> dict[str, Any]:
-    """Annotate a history event with the actor's avatar, if any."""
-    return {**ev, "by_picture": pictures.get(ev.get("by"))}
+    """Annotate a history event with the actor's avatar and any waste cost."""
+    return {
+        **ev,
+        "by_picture": pictures.get(ev.get("by")),
+        "wasted_cost": wasted_cost(ev),
+    }
 
 
 def _enrich(

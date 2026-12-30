@@ -72,6 +72,12 @@
         "letters_first": "Letters eerst (AB12)",
         "digits_first": "Cijfers eerst (12AB)"
       }
+    },
+    "date_type": {
+      "options": {
+        "use_by": "Te gebruiken tot",
+        "best_before": "Ten minste houdbaar tot"
+      }
     }
   },
   "services": {
@@ -105,6 +111,26 @@
         "portions": {
           "name": "Porties",
           "description": "In hoeveel porties deze batch is verdeeld. Elke portie krijgt een eigen stickercode (AB12-1, AB12-2, …)."
+        },
+        "price": {
+          "name": "Prijs",
+          "description": "Wat het hele item kostte."
+        },
+        "order_ref": {
+          "name": "Bestelnummer",
+          "description": "Bestelling waar dit uit komt."
+        },
+        "date_type": {
+          "name": "Soort datum",
+          "description": "Te gebruiken tot of ten minste houdbaar tot."
+        },
+        "barcode": {
+          "name": "Barcode",
+          "description": "Barcode van het product (EAN/UPC)."
+        },
+        "estimate_expiry": {
+          "name": "Datum schatten",
+          "description": "Schat een datum als er geen is ingevuld. Zet uit voor producten zonder datum."
         }
       }
     },
@@ -137,6 +163,10 @@
         },
         "action": {
           "name": "Actie"
+        },
+        "finished_date": {
+          "name": "Afgerond op",
+          "description": "ISO-datum (YYYY-MM-DD) als dit eerder was. Standaard nu."
         }
       }
     },
@@ -158,6 +188,10 @@
         },
         "action": {
           "name": "Actie"
+        },
+        "finished_date": {
+          "name": "Afgerond op",
+          "description": "ISO-datum (YYYY-MM-DD) als dit eerder was. Standaard nu."
         }
       }
     },
@@ -200,6 +234,42 @@
     "run_check": {
       "name": "Houdbaarheidscontrole uitvoeren",
       "description": "Voer nu de controle op bijna-over-datum items uit (event + melding)."
+    },
+    "list_items": {
+      "name": "Items opvragen",
+      "description": "Geef de items op voorraad, eerstvolgende datum eerst.",
+      "fields": {
+        "search": {
+          "name": "Zoeken",
+          "description": "Tekst in de naam of inhoud."
+        },
+        "location": {
+          "name": "Locatie",
+          "description": "Alleen items die hier liggen."
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Alleen items in deze categorie."
+        },
+        "expiring_within_days": {
+          "name": "Verloopt binnen dagen",
+          "description": "Alleen items met een datum binnen dit aantal dagen, inclusief verlopen items."
+        }
+      }
+    },
+    "get_history": {
+      "name": "Geschiedenis opvragen",
+      "description": "Geef opgegeten en weggegooide items, nieuwste eerst, met de kosten van wat is weggegooid.",
+      "fields": {
+        "limit": {
+          "name": "Limiet",
+          "description": "Hoeveel gebeurtenissen."
+        },
+        "offset": {
+          "name": "Overslaan",
+          "description": "Hoeveel van de nieuwste gebeurtenissen overslaan."
+        }
+      }
     }
   }
 }

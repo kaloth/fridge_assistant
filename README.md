@@ -191,7 +191,7 @@ their avatar — pulled from a linked `person` entity's photo, or coloured initi
 Finishing an item — 🍽️ **Eaten** or 🗑️ **Tossed** — moves it into a **paginated history** log (who,
 what, when), reachable via 📜 in the top bar. Every finish action can be **undone**, restoring the item
 with its original id and code so a physical sticker still matches. History is capped at the most recent
-500 events (a rolling window) so storage stays bounded — but your *active* inventory is never purged
+5000 events (a rolling window) so storage stays bounded — but your *active* inventory is never purged
 automatically; an item only leaves the fridge when you finish it yourself.
 
 ### Notifications
@@ -270,7 +270,9 @@ Developer Tools → Actions.
 | `fridge_assistant.add_item` | Add an item. Expiry is estimated automatically from contents + location if not given. | `name`, `contents`, `location`, `added_date`, `expiry_date`, `quantity`, `portions` |
 | `fridge_assistant.update_item` | Update fields on an existing item. | `id`, *(any item field)* |
 | `fridge_assistant.remove_item` | Delete an item outright (no history entry). | `id` |
-| `fridge_assistant.complete_item` | Finish an item as eaten or tossed — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`) |
+| `fridge_assistant.complete_item` | Finish an item as eaten or tossed — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
+| `fridge_assistant.list_items` | Return the items in stock, soonest date first. | optional `search`, `location`, `category`, `expiring_within_days` |
+| `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was tossed. | optional `limit`, `offset` |
 | `fridge_assistant.eat_portion` | Mark one portion eaten/tossed; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |
 | `fridge_assistant.remove_expired` | Clear out everything past its date in one call. | — |
 | `fridge_assistant.estimate` | Ask AI to estimate shelf life for a product name. | `name` |

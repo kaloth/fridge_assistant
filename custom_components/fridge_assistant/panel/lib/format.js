@@ -42,6 +42,16 @@ export function daysLabel(daysLeft, lang) {
   if (daysLeft === 1) return lang === "nl" ? "nog 1 dag" : "1 day left";
   return lang === "nl" ? `nog ${daysLeft} dagen` : `${daysLeft} days left`;
 }
+/* A price in Home Assistant's configured currency, e.g. £3.50. */
+export function fmtPrice(panel, value) {
+  const config = panel._hass?.config || {};
+  const locale = panel._hass?.language || "en";
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: config.currency || "EUR" }).format(value);
+  } catch (e) {
+    return Number(value).toFixed(2);
+  }
+}
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

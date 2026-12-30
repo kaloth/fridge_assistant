@@ -204,7 +204,13 @@ PORTION_ACTIONS: Final = (ACTION_PORTION_EATEN, ACTION_PORTION_TOSSED)
 MAX_PORTIONS: Final = 24
 # Rolling window kept in storage. The whole store blob is loaded in memory and
 # rewritten on every save, so history is capped rather than unbounded.
-MAX_HISTORY: Final = 500
+# Sized for roughly a year of a full weekly grocery shop.
+MAX_HISTORY: Final = 5000
+
+# What the date on the pack means (optional; None = not recorded).
+DATE_TYPE_USE_BY: Final = "use_by"
+DATE_TYPE_BEST_BEFORE: Final = "best_before"
+DATE_TYPES: Final = (DATE_TYPE_USE_BY, DATE_TYPE_BEST_BEFORE)
 
 # Events
 EVENT_EXPIRING: Final = "fridge_assistant_expiring"

@@ -51,6 +51,12 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
       <label class="field"><span>${panel.t("expiryLabel")}</span><div class="datefield"><input type="date" id="f-expiry" value="${m.expiry}"><span class="df-display"></span><button type="button" class="df-clear" title="${panel.t("clearDateTitle")}" aria-label="${panel.t("clearDateTitle")}"><ha-icon icon="mdi:close"></ha-icon></button></div></label>
     </div>
     <div class="expiry-hint" id="f-hint"></div>
+    <div class="grid2">
+      <label class="field"><span>${panel.t("dateTypeLabel")}</span><div class="select-wrap"><select id="f-datetype">
+        ${[["", "dateTypeNone"], ["use_by", "dateTypeUseBy"], ["best_before", "dateTypeBestBefore"]].map(([v, k]) => `<option value="${v}" ${(editItem?.date_type || "") === v ? "selected" : ""}>${panel.t(k)}</option>`).join("")}
+      </select></div></label>
+      <label class="field"><span>${panel.t("priceLabel")}</span><input id="f-price" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(editItem?.price ?? "")}"></label>
+    </div>
     <button class="link" id="f-adv">${panel.t("moreOptions")}</button>
     <div class="adv hidden" id="f-advbox">
       <label class="field"><span>${panel.t("displayNameLabel")}</span><input id="f-dispname" placeholder="${panel.t("displayNamePlaceholder")}" value="${esc(editItem?.name || "")}"></label>
@@ -58,6 +64,7 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
         <label class="field"><span>${panel.t("quantityLabel")}</span><input id="f-qty" placeholder="${panel.t("quantityPlaceholder")}" value="${esc(editItem?.quantity ?? prefill.quantity ?? "")}"></label>
         <label class="field"><span>${panel.t("emojiLabel")}</span><input id="f-emojiin" maxlength="4" value="${esc(m.emoji)}"></label>
       </div>
+      <label class="field"><span>${panel.t("orderLabel")}</span><input id="f-order" value="${esc(editItem?.order_ref ?? "")}"></label>
       <label class="field"><span>${panel.t("notesLabel")}</span><input id="f-notes" placeholder="${panel.t("notesLabel")}" value="${esc(editItem?.notes ?? prefill.notes ?? "")}"></label>
       <label class="field"><span>${panel.t("photoUrlLabel")}</span><input id="f-photo" placeholder="${panel.t("photoUrlPlaceholder")}" value="${esc(editItem?.photo ?? prefill.photo ?? "")}"></label>
     </div>
@@ -231,6 +238,9 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
       notes: (q("#f-notes")?.value || "").trim() || null,
       photo: (q("#f-photo")?.value || "").trim() || null,
       barcode: (editItem?.barcode ?? prefill.barcode) || null,
+      price: q("#f-price").value === "" ? null : Number(q("#f-price").value),
+      date_type: q("#f-datetype").value || null,
+      order_ref: q("#f-order").value.trim() || null,
     };
     if (!isEdit) payload.portions = m.portions;
     if (!payload.contents) { nameEl.focus(); return; }
