@@ -20,7 +20,7 @@ estimated automatically from a 99-recipe database (or an LLM), and a mobile-firs
 scan, and finish items right from your phone — standing in front of the open door.
 
 It's built to be genuinely useful for a household with more than one person: every item remembers
-*who* put it in, finishing an item (eaten / tossed) is logged with *who* and *when*, and there's a
+*who* put it in, finishing an item (eaten / binned) is logged with *who* and *when*, and there's a
 full undo. It works completely offline; AI estimates and the printer add-on are both optional.
 
 ## Table of contents
@@ -66,7 +66,7 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 - 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or scan a retail barcode
   to add a new grocery product with its name/photo/quantity pre-filled.
 - 👤 **Who added what** — items remember who put them in, shown with their Home Assistant person avatar.
-- ✅ **Finish items** as *eaten* or *tossed*, logged in a paginated history with who/when — with undo.
+- ✅ **Finish items** as *eaten* or *binned*, logged in a paginated history with who/when — with undo.
 - 🔔 **Expiry notifications** — a persistent notification + event fires daily (time configurable) for
   anything expired or expiring soon.
 - 🧹 **Clean-up mode** — clear out everything past its date in one tap.
@@ -83,8 +83,8 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 <p align="center"><sub>The inventory panel — filter by location, see what's expiring at a glance.</sub></p>
 </td>
 <td width="50%">
-<img src="screenshots/item-detail.jpg" alt="Item detail view with Eaten and Tossed actions">
-<p align="center"><sub>Item detail — print a sticker, edit, or finish it as eaten/tossed.</sub></p>
+<img src="screenshots/item-detail.jpg" alt="Item detail view with Eaten and Binned actions">
+<p align="center"><sub>Item detail — print a sticker, edit, or finish it as eaten/binned.</sub></p>
 </td>
 </tr>
 <tr>
@@ -130,9 +130,9 @@ Cooked a big batch? Set a portion count when adding the item (or later, in the i
 batch stays **one item** in the list instead of three duplicates. Each portion gets its own sub-code
 (`AB12-1`, `AB12-2`, …) with its own sticker and barcode, plus a `PORTION 1/3` line on the label.
 Scanning a portion sticker in eat-mode marks exactly that portion as eaten (with per-portion undo);
-eating or tossing the last open portion completes the whole item — as *tossed* only when every portion
-was tossed, otherwise *eaten*. The inspector shows every portion's state (open / eaten by whom, when),
-lets you eat, toss or reprint per portion, and resize the batch without disturbing consumed portions.
+eating or binning the last open portion completes the whole item — as *binned* only when every portion
+was binned, otherwise *eaten*. The inspector shows every portion's state (open / eaten by whom, when),
+lets you eat, bin or reprint per portion, and resize the batch without disturbing consumed portions.
 
 ### Automatic expiry estimation
 
@@ -167,7 +167,7 @@ Tap the 📷 button next to add (➕) to open the scanner. It has three modes:
 - **🔎 Search** — scan one of your own printed stickers and its item opens immediately.
 - **🍽️ Eat** — scan a sticker or a shop barcode to mark it *eaten* on the spot, without leaving the
   camera view (handy right after cooking, to clear out what you used).
-- **🗑️ Bin** — the same, but marks what is left of the item as *tossed*.
+- **🗑️ Bin** — the same, but marks what is left of the item as *binned*.
 
 In eat and bin mode a shop barcode finishes the matching pack with the soonest date. The first time a
 barcode is scanned you pick which stocked item it belongs to; after that it is recognised, also on
@@ -193,7 +193,7 @@ Three detection tiers keep it working across devices:
 Every item remembers who added it (resolved from the Home Assistant user behind the action) and shows
 their avatar — pulled from a linked `person` entity's photo, or coloured initials if there isn't one.
 
-Finishing an item — 🍽️ **Eaten** or 🗑️ **Tossed** — moves it into a **paginated history** log (who,
+Finishing an item — 🍽️ **Eaten** or 🗑️ **Binned** — moves it into a **paginated history** log (who,
 what, when), reachable via 📜 in the top bar. Every finish action can be **undone**, restoring the item
 with its original id and code so a physical sticker still matches. History is capped at the most recent
 5000 events (a rolling window) so storage stays bounded — but your *active* inventory is never purged
@@ -276,12 +276,12 @@ Developer Tools → Actions.
 | `fridge_assistant.update_item` | Update fields on an existing item. | `id`, *(any item field)* |
 | `fridge_assistant.use_amount` | Use or bin part of a pack; taking the last of it finishes the item. | `id` or `code`, `used` or `left`, optional `unit`, `action`, `finished_date` |
 | `fridge_assistant.remove_item` | Delete an item outright (no history entry). | `id` |
-| `fridge_assistant.complete_item` | Finish an item as eaten or tossed — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
+| `fridge_assistant.complete_item` | Finish an item as eaten or binned — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
 | `fridge_assistant.add_items` | Add a whole delivery at once; nothing is added if any row is invalid. | `items` (list; same fields as `add_item`, plus `count`), optional `order_ref`, `added_date`, `allow_existing_order` |
 | `fridge_assistant.get_stats` | Return spend, waste and how long food lasts. | optional `days` |
 | `fridge_assistant.list_items` | Return the items in stock, soonest date first. | optional `search`, `location`, `category`, `expiring_within_days` |
-| `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was tossed. | optional `limit`, `offset` |
-| `fridge_assistant.eat_portion` | Mark one portion eaten/tossed; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |
+| `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was binned. | optional `limit`, `offset` |
+| `fridge_assistant.eat_portion` | Mark one portion eaten/binned; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |
 | `fridge_assistant.remove_expired` | Clear out everything past its date in one call. | — |
 | `fridge_assistant.estimate` | Ask AI to estimate shelf life for a product name. | `name` |
 | `fridge_assistant.add_template` | Add or update a template in the shelf-life database. | `name`, *(template fields)* |

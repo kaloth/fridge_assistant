@@ -488,10 +488,10 @@ export const STRINGS = {
     stickerBtn: '<ha-icon icon="mdi:tag-outline"></ha-icon> Sticker',
     editBtn: '<ha-icon icon="mdi:pencil-outline"></ha-icon> Edit',
     eatenBtn: '<ha-icon icon="mdi:silverware-fork-knife"></ha-icon> Eaten',
-    tossedBtn: '<ha-icon icon="mdi:delete-outline"></ha-icon> Tossed',
+    tossedBtn: '<ha-icon icon="mdi:delete-outline"></ha-icon> Binned',
 
     undoLabel: "Undo",
-    completedToast: (emoji, name, eaten) => `${emoji} ${name} ${eaten ? "eaten" : "tossed"}`,
+    completedToast: (emoji, name, eaten) => `${emoji} ${name} ${eaten ? "eaten" : "binned"}`,
 
     noActiveItemWithCode: (val) => `No active item with code ${val}`,
     couldNotEatRetry: "That didn't work — try again",
@@ -533,7 +533,7 @@ export const STRINGS = {
     torchTooltip: "Flashlight",
 
     foundToast: (name) => `🔎 ${name} found`,
-    noActiveItemHistoryHint: (val) => `No active item with code ${val} — maybe already eaten/tossed (see History)`,
+    noActiveItemHistoryHint: (val) => `No active item with code ${val} — maybe already eaten/binned (see History)`,
     unknownCode: (val) => `Unknown code: ${val}`,
 
     lookingUpProduct: (code) => `🔎 Looking up product… (${code})`,
@@ -573,7 +573,7 @@ export const STRINGS = {
     historyHeading: "History",
     loadMoreBtn: "Load more",
     historyLoadFailed: "Couldn't load history.",
-    historyEmpty: "Nothing eaten or tossed yet.",
+    historyEmpty: "Nothing eaten or binned yet.",
     historySummary: (total) => `${total} completed${total >= 500 ? " (last 500)" : ""}`,
     restoreFailedToast: "Restore failed",
     restoredToFridgeToast: "↩︎ Put back in the fridge",
@@ -632,7 +632,7 @@ export const STRINGS = {
     portionRowLabel: (n) => `Portion ${n}`,
     portionOpenLabel: "open",
     eatPortionTitle: "Eat this portion",
-    tossPortionTitle: "Toss this portion",
+    tossPortionTitle: "Bin this portion",
     printPortionTitle: "Print this portion's sticker",
     undoPortionTitle: "Put portion back",
     portionEatenToast: (name, n, total, remaining) =>
@@ -640,7 +640,7 @@ export const STRINGS = {
     portionTossedToast: (name, n, total, remaining) =>
       `🗑️ Portion ${n}/${total} of ${name} · ${remaining} left`,
     portionNotFoundMsg: (val) => `Portion ${val} does not exist (anymore)`,
-    portionConsumedMsg: (val) => `Portion ${val} was already eaten or tossed`,
+    portionConsumedMsg: (val) => `Portion ${val} was already eaten or binned`,
     noOpenPortionsMsg: "No open portions left",
     openItemLabel: "Open item",
     printAllStickersBtn: (n) => `<ha-icon icon="mdi:printer"></ha-icon> Print ${n} stickers`,

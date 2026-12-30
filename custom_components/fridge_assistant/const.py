@@ -280,7 +280,7 @@ _SHARED_STRINGS: dict[str, dict[str, str]] = {
         "item_not_found": "Item {id} not found.",
         "cannot_restore": "Cannot restore.",
         "portion_not_found": "Portion {n} does not exist (anymore).",
-        "portion_consumed": "Portion {n} was already eaten or tossed.",
+        "portion_consumed": "Portion {n} was already eaten or binned.",
         "no_open_portions": "No open portions left.",
         "no_amount": "This item has no amount.",
         "has_portions": "This item is split into portions; use those instead.",

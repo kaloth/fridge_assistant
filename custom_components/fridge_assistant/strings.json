@@ -59,7 +59,7 @@
     "complete_action": {
       "options": {
         "eaten": "Eaten",
-        "tossed": "Tossed"
+        "tossed": "Binned"
       }
     },
     "warn_days": {
@@ -173,7 +173,7 @@
     },
     "complete_item": {
       "name": "Complete item",
-      "description": "Mark an item as eaten or tossed. The item moves to history, with who and when.",
+      "description": "Mark an item as eaten or binned. The item moves to history, with who and when.",
       "fields": {
         "id": {
           "name": "Item ID",
@@ -190,7 +190,7 @@
     },
     "eat_portion": {
       "name": "Eat portion",
-      "description": "Mark one portion of an item as eaten or tossed. The last portion completes the whole item automatically.",
+      "description": "Mark one portion of an item as eaten or binned. The last portion completes the whole item automatically.",
       "fields": {
         "id": {
           "name": "Item ID",
@@ -277,7 +277,7 @@
     },
     "get_history": {
       "name": "Get history",
-      "description": "Return eaten and tossed items, newest first, with the cost of what was tossed.",
+      "description": "Return eaten and binned items, newest first, with the cost of what was binned.",
       "fields": {
         "limit": {
           "name": "Limit",
@@ -347,7 +347,7 @@
         },
         "action": {
           "name": "Action",
-          "description": "Whether it was eaten or tossed."
+          "description": "Whether it was eaten or binned."
         },
         "finished_date": {
           "name": "Used on",
