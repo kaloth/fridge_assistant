@@ -52,7 +52,12 @@ _LOGGER = logging.getLogger(__name__)
 
 SEED_PATH = Path(__file__).parent / "data" / "seed_templates.json"
 # English name/aliases/notes per template id; the Dutch file stays the source
-# for everything else (shelf life, category, icon).
+# for everything else. Where UK advice is stricter, "shelf_life" overrides
+# single locations. Sources (gov.uk / Food Standards Agency): cooked rice 1 day
+# and other cooked food 2 days in the fridge; frozen meat best within 3 months,
+# baked goods, fruit and vegetables within 4.
+# https://www.gov.uk/government/publications/how-to-chill-freeze-and-defrost-food-safely
+# https://www.gov.uk/government/publications/home-food-fact-checker
 SEED_EN_PATH = SEED_PATH.with_name("seed_templates_en.json")
 
 
@@ -309,7 +314,9 @@ class FridgeStore:
                 _LOGGER.warning("Could not read English templates: %s", err)
         result: dict[str, dict[str, Any]] = {}
         for tpl in raw.get("templates", []):
-            tpl = {**tpl, **texts.get(tpl["id"], {})}
+            text = texts.get(tpl["id"], {})
+            shelf_life = {**tpl.get("shelf_life", {}), **text.get("shelf_life", {})}
+            tpl = {**tpl, **text, "shelf_life": shelf_life}
             tpl["source"] = "builtin"
             result[tpl["id"]] = tpl
         return result

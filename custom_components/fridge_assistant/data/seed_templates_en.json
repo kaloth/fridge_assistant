@@ -15,7 +15,10 @@
       "fresh spinach",
       "baby spinach"
     ],
-    "notes": "Doesn't keep long; blanch before freezing."
+    "notes": "Doesn't keep long; blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "wortel": {
     "name": "Carrots",
@@ -24,7 +27,10 @@
       "baby carrots",
       "chantenay carrots"
     ],
-    "notes": "Carrots keep for weeks in the fridge."
+    "notes": "Carrots keep for weeks in the fridge.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "broccoli": {
     "name": "Broccoli",
@@ -32,7 +38,10 @@
       "broccoli florets",
       "tenderstem"
     ],
-    "notes": "Blanch before freezing."
+    "notes": "Blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "komkommer": {
     "name": "Cucumber",
@@ -50,7 +59,10 @@
       "green pepper",
       "bell pepper"
     ],
-    "notes": "Freezes well in strips for stir fries."
+    "notes": "Freezes well in strips for stir fries.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "ui": {
     "name": "Onion",
@@ -59,7 +71,10 @@
       "brown onion",
       "red onion"
     ],
-    "notes": "Keep whole onions somewhere dry and dark, out of the fridge."
+    "notes": "Keep whole onions somewhere dry and dark, out of the fridge.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "aardappel": {
     "name": "Potatoes",
@@ -77,14 +92,20 @@
       "cherry tomatoes",
       "vine tomatoes"
     ],
-    "notes": "Tastier at room temperature; the fridge only makes them last longer."
+    "notes": "Tastier at room temperature; the fridge only makes them last longer.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "bloemkool": {
     "name": "Cauliflower",
     "aliases": [
       "cauliflower florets"
     ],
-    "notes": "Blanch before freezing."
+    "notes": "Blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "courgette": {
     "name": "Courgette",
@@ -92,7 +113,10 @@
       "courgettes",
       "zucchini"
     ],
-    "notes": "Freezes well when grated."
+    "notes": "Freezes well when grated.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "champignons": {
     "name": "Mushrooms",
@@ -101,7 +125,10 @@
       "chestnut mushrooms",
       "button mushrooms"
     ],
-    "notes": "Keep in a paper bag, not sealed in plastic."
+    "notes": "Keep in a paper bag, not sealed in plastic.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "sperziebonen": {
     "name": "Green beans",
@@ -109,14 +136,20 @@
       "fine beans",
       "french beans"
     ],
-    "notes": "Blanch before freezing."
+    "notes": "Blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "prei": {
     "name": "Leek",
     "aliases": [
       "leeks"
     ],
-    "notes": "Freezes well cut into rings."
+    "notes": "Freezes well cut into rings.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "andijvie": {
     "name": "Endive",
@@ -124,7 +157,10 @@
       "curly endive",
       "escarole"
     ],
-    "notes": "Blanch before freezing."
+    "notes": "Blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "boerenkool": {
     "name": "Kale",
@@ -133,7 +169,10 @@
       "chopped kale",
       "cavolo nero"
     ],
-    "notes": "Fine to freeze raw."
+    "notes": "Fine to freeze raw.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "banaan": {
     "name": "Banana",
@@ -149,7 +188,10 @@
       "gala apples",
       "braeburn"
     ],
-    "notes": "Apples stay crisp longest in the fridge."
+    "notes": "Apples stay crisp longest in the fridge.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "aardbeien": {
     "name": "Strawberries",
@@ -157,7 +199,10 @@
       "strawberry",
       "fresh strawberries"
     ],
-    "notes": "Wash just before eating."
+    "notes": "Wash just before eating.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "druiven": {
     "name": "Grapes",
@@ -167,7 +212,10 @@
       "green grapes",
       "seedless grapes"
     ],
-    "notes": "Frozen grapes make a nice cold snack."
+    "notes": "Frozen grapes make a nice cold snack.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "citroen": {
     "name": "Lemon",
@@ -189,14 +237,20 @@
       "pears",
       "conference pears"
     ],
-    "notes": "Ripen at room temperature, then keep cold."
+    "notes": "Ripen at room temperature, then keep cold.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "blauwe-bessen": {
     "name": "Blueberries",
     "aliases": [
       "blueberry"
     ],
-    "notes": "Excellent for freezing."
+    "notes": "Excellent for freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "mango": {
     "name": "Mango",
@@ -204,7 +258,10 @@
       "mangoes",
       "mangos"
     ],
-    "notes": "Ripen at room temperature; can be frozen in cubes."
+    "notes": "Ripen at room temperature; can be frozen in cubes.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "avocado": {
     "name": "Avocado",
@@ -219,7 +276,10 @@
       "kiwis",
       "kiwi fruit"
     ],
-    "notes": "Ripens faster next to an apple or banana."
+    "notes": "Ripens faster next to an apple or banana.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "melk": {
     "name": "Milk",
@@ -330,7 +390,10 @@
       "chicken breasts",
       "chicken fillets"
     ],
-    "notes": "Use or freeze raw chicken quickly."
+    "notes": "Go by the use-by date on the pack; you can freeze it up to that date.",
+    "shelf_life": {
+      "freezer": 90
+    }
   },
   "gehakt-rauw": {
     "name": "Raw mince",
@@ -340,7 +403,7 @@
       "beef mince",
       "pork mince"
     ],
-    "notes": "Raw mince spoils quickly; use or freeze it the same day."
+    "notes": "Go by the use-by date on the pack; you can freeze it up to that date."
   },
   "spek": {
     "name": "Bacon",
@@ -350,7 +413,10 @@
       "bacon rashers",
       "lardons"
     ],
-    "notes": ""
+    "notes": "",
+    "shelf_life": {
+      "freezer": 90
+    }
   },
   "kip-gebraden": {
     "name": "Cooked chicken",
@@ -359,7 +425,11 @@
       "rotisserie chicken",
       "chicken leftovers"
     ],
-    "notes": "Cool within 2 hours of cooking."
+    "notes": "Cool within 2 hours of cooking.",
+    "shelf_life": {
+      "fridge": 2,
+      "freezer": 90
+    }
   },
   "rookworst": {
     "name": "Smoked sausage",
@@ -386,7 +456,10 @@
       "chorizo",
       "cured sausage"
     ],
-    "notes": ""
+    "notes": "",
+    "shelf_life": {
+      "freezer": 90
+    }
   },
   "biefstuk-rauw": {
     "name": "Raw steak",
@@ -396,7 +469,10 @@
       "stewing beef",
       "diced beef"
     ],
-    "notes": "Whole cuts of red meat keep longer than mince."
+    "notes": "Whole cuts of red meat keep longer than mince.",
+    "shelf_life": {
+      "freezer": 90
+    }
   },
   "hamburger-rauw": {
     "name": "Raw burgers",
@@ -405,7 +481,7 @@
       "burgers",
       "beef burgers"
     ],
-    "notes": "Like mince: use quickly or freeze."
+    "notes": "Go by the use-by date on the pack; you can freeze it up to that date."
   },
   "zalm-rauw": {
     "name": "Raw salmon",
@@ -415,7 +491,7 @@
       "salmon fillets",
       "fresh salmon"
     ],
-    "notes": "Cook or freeze fresh fish the same day."
+    "notes": "Go by the use-by date on the pack; you can freeze it up to that date."
   },
   "garnalen": {
     "name": "Prawns",
@@ -436,7 +512,7 @@
       "sea bass",
       "tilapia"
     ],
-    "notes": "Use fresh white fish the same day."
+    "notes": "Go by the use-by date on the pack; you can freeze it up to that date."
   },
   "gerookte-zalm": {
     "name": "Smoked salmon",
@@ -470,7 +546,10 @@
       "macaroni",
       "bolognese"
     ],
-    "notes": "Let it cool before freezing."
+    "notes": "Let it cool before freezing.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "nasi": {
     "name": "Fried rice",
@@ -478,7 +557,10 @@
       "nasi goreng",
       "egg fried rice"
     ],
-    "notes": "Cool cooked rice quickly for food safety."
+    "notes": "Chill within an hour, eat within a day and reheat only once.",
+    "shelf_life": {
+      "fridge": 1
+    }
   },
   "verse-soep": {
     "name": "Fresh soup",
@@ -486,7 +568,10 @@
       "soup",
       "homemade soup"
     ],
-    "notes": "Let it cool, then freeze in portions."
+    "notes": "Let it cool, then freeze in portions.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "stamppot": {
     "name": "Mash with vegetables",
@@ -495,7 +580,10 @@
       "colcannon",
       "bubble and squeak"
     ],
-    "notes": "Let it cool before freezing."
+    "notes": "Let it cool before freezing.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "rijst-gekookt": {
     "name": "Cooked rice",
@@ -504,7 +592,10 @@
       "white rice cooked",
       "brown rice cooked"
     ],
-    "notes": "Cool quickly and reheat no more than once."
+    "notes": "Chill within an hour, eat within a day and reheat only once.",
+    "shelf_life": {
+      "fridge": 1
+    }
   },
   "pasta-gekookt": {
     "name": "Cooked pasta",
@@ -512,7 +603,10 @@
       "spaghetti cooked",
       "penne cooked"
     ],
-    "notes": "Toss in a little oil so it doesn't stick."
+    "notes": "Toss in a little oil so it doesn't stick.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "curry": {
     "name": "Curry",
@@ -521,7 +615,10 @@
       "green curry",
       "red curry"
     ],
-    "notes": "Let it cool before freezing."
+    "notes": "Let it cool before freezing.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "lasagne": {
     "name": "Lasagne",
@@ -530,7 +627,10 @@
       "beef lasagne",
       "vegetable lasagne"
     ],
-    "notes": "Freezing in portions makes defrosting easier."
+    "notes": "Freezing in portions makes defrosting easier.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "pannenkoeken": {
     "name": "Pancakes",
@@ -538,7 +638,10 @@
       "pancake",
       "crepes"
     ],
-    "notes": "Put baking paper between the pancakes in the freezer."
+    "notes": "Put baking paper between the pancakes in the freezer.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "bami": {
     "name": "Fried noodles",
@@ -554,7 +657,10 @@
       "mash",
       "mashed potatoes"
     ],
-    "notes": "Let it cool before freezing."
+    "notes": "Let it cool before freezing.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "groentesoep": {
     "name": "Vegetable soup",
@@ -562,7 +668,10 @@
       "fresh vegetable soup",
       "tomato soup"
     ],
-    "notes": "Excellent for freezing in portions."
+    "notes": "Excellent for freezing in portions.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "brood": {
     "name": "Bread",
@@ -754,7 +863,11 @@
       "hard boiled egg",
       "hard boiled eggs"
     ],
-    "notes": "Keeps longer in its shell than peeled."
+    "notes": "Keeps longer in its shell than peeled.",
+    "shelf_life": {
+      "fridge": 2,
+      "pantry": null
+    }
   },
   "restjes-algemeen": {
     "name": "Leftovers",
@@ -762,7 +875,10 @@
       "leftover",
       "leftover food"
     ],
-    "notes": "Cool within 2 hours and seal well."
+    "notes": "Chill within 1 to 2 hours and eat within 2 days, or freeze.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "restjes-ovenschotel": {
     "name": "Leftover oven bake",
@@ -771,7 +887,10 @@
       "leftover pasta bake",
       "leftover gratin"
     ],
-    "notes": "Let it cool before freezing."
+    "notes": "Let it cool before freezing.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "tofu-open": {
     "name": "Tofu (open)",
@@ -805,7 +924,10 @@
     "aliases": [
       "fresh broad beans"
     ],
-    "notes": "Blanch before freezing."
+    "notes": "Blanch before freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "doperwten": {
     "name": "Peas",
@@ -814,7 +936,10 @@
       "garden peas",
       "fresh peas"
     ],
-    "notes": "Excellent for freezing."
+    "notes": "Excellent for freezing.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "mais": {
     "name": "Sweetcorn",
@@ -822,7 +947,10 @@
       "corn",
       "corn on the cob"
     ],
-    "notes": "Sweetest when fresh; use quickly or freeze."
+    "notes": "Sweetest when fresh; use quickly or freeze.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "frambozen": {
     "name": "Raspberries",
@@ -830,7 +958,10 @@
       "raspberry",
       "fresh raspberries"
     ],
-    "notes": "Delicate fruit; freezes well."
+    "notes": "Delicate fruit; freezes well.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "meloen": {
     "name": "Melon",
@@ -839,7 +970,10 @@
       "cantaloupe",
       "watermelon"
     ],
-    "notes": "Once cut, keep covered in the fridge."
+    "notes": "Once cut, keep covered in the fridge.",
+    "shelf_life": {
+      "freezer": 120
+    }
   },
   "pizza-margherita": {
     "name": "Pizza",
@@ -848,7 +982,10 @@
       "margherita",
       "leftover pizza"
     ],
-    "notes": "Cover and chill leftover pizza; reheat in the oven or a pan."
+    "notes": "Cover and chill leftover pizza; reheat in the oven or a pan.",
+    "shelf_life": {
+      "fridge": 2
+    }
   },
   "pindakaas": {
     "name": "Peanut butter",
