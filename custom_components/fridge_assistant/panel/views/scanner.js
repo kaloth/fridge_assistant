@@ -115,7 +115,7 @@ export async function openScanner(panel) {
       ${decodable ? `<label class="btn ghost filepick">${panel.t("photoBtn")}<input id="sc-file" type="file" accept="image/*" capture="environment"></label>` : ""}
       <button class="btn ghost" id="sc-manual">${panel.t("typeCodeBtn")}</button>
     </div>
-  `, { wide: false });
+  `, { wide: false, onClose: () => stop() }); // every way out turns the camera off
   const q = (s) => h.modal.querySelector(s);
   let stopped = false, stream = null, timer = null, reader = null;
   const stop = () => {

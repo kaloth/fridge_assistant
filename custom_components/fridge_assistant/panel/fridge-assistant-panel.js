@@ -13,7 +13,7 @@
 import { CATEGORY_LABELS, KIND_LABELS, LOCATION_LABELS, STATUS_COLOR, STRINGS } from "./strings.js";
 import { STYLES } from "./styles.js";
 import { daysLabel, esc, fmtDate } from "./lib/format.js";
-import { openModal, toast, wireDateField } from "./lib/surface.js";
+import { openModal, syncHistory, toast, wireDateField } from "./lib/surface.js";
 import { aiEstimate, openAddModal } from "./views/add-item.js";
 import { completeItem, openInspector } from "./views/inspector.js";
 import { aiNewTemplate, openTemplateEditor, openTemplatePicker, openTemplatesManager } from "./views/templates.js";
@@ -56,6 +56,7 @@ class FridgeAssistantPanel extends HTMLElement {
 
   connectedCallback() {
     if (!this._shellBuilt && this._hass) this._init();
+    syncHistory();
   }
   disconnectedCallback() {
     if (this._unsub) { try { this._unsub(); } catch (e) {} this._unsub = null; }

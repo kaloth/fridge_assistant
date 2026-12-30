@@ -15,6 +15,47 @@ const DRAWER_MQ = "(min-width: 900px)";
  * template-picker-over-editor-over-drawer loses work. */
 const _stack = [];
 
+/* The phone's (or browser's) back button closes the top surface instead of
+ * leaving the page: every open surface owns one history entry, numbered by
+ * its depth. The depth is always read back from history.state, never
+ * remembered, so it stays right when HA itself navigates.
+ *
+ * Syncing waits a tick, so a view that closes one surface and opens the next
+ * (details -> edit) simply keeps the entry it already had. */
+let _syncTimer = null;
+let _returning = false; // our own history.go() is still on its way
+
+const _open = () => _stack.filter((e) => e.panel.isConnected);
+const _depth = () => history.state?.faDepth || 0;
+
+export function syncHistory() {
+  if (_syncTimer) return;
+  _syncTimer = setTimeout(() => {
+    _syncTimer = null;
+    if (_returning) return; // popstate below picks it up again
+    const want = _open().length;
+    let have = _depth();
+    if (have > want) {
+      _returning = true;
+      // Never stay stuck if the browser drops the traversal.
+      setTimeout(() => { if (_returning) { _returning = false; syncHistory(); } }, 1000);
+      history.go(want - have);
+      return;
+    }
+    while (have < want) history.pushState({ ...history.state, faDepth: ++have }, "");
+  }, 0);
+}
+
+window.addEventListener("popstate", () => {
+  if (_returning) {
+    _returning = false;
+  } else {
+    const depth = _depth();
+    _open().slice(depth).reverse().forEach((e) => e.close());
+  }
+  syncHistory();
+});
+
 const _FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),' +
   'textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -50,7 +91,7 @@ export function openDrawer(panel, innerHTML) {
     panel._drawerEl = d;
     panel._drawerRestoreFocus =
       panel.shadowRoot.activeElement || document.activeElement;
-    const entry = { close: () => closeDrawer(panel) };
+    const entry = { panel, close: () => closeDrawer(panel) };
     const onKey = (e) => {
       if (e.key === "Escape" && _stack[_stack.length - 1] === entry) {
         closeDrawer(panel);
@@ -58,6 +99,7 @@ export function openDrawer(panel, innerHTML) {
     };
     entry.onKey = onKey;
     _stack.push(entry);
+    syncHistory();
     panel._drawerStackEntry = entry;
     document.addEventListener("keydown", onKey);
     panel._drawerKeyHandler = onKey;
@@ -80,6 +122,7 @@ export function closeDrawer(panel) {
   const idx = _stack.indexOf(panel._drawerStackEntry);
   if (idx >= 0) _stack.splice(idx, 1);
   panel._drawerStackEntry = null;
+  syncHistory();
   panel.classList.remove("fa-drawer-open");
   d.classList.remove("show");
   setTimeout(() => d.remove(), 200);
@@ -98,13 +141,14 @@ export function openModal(panel, innerHTML, { wide = false, onClose = null } = {
   requestAnimationFrame(() => overlay.classList.add("show"));
   const restoreFocus = panel.shadowRoot.activeElement || document.activeElement;
   let closed = false;
-  const entry = {};
+  const entry = { panel };
   const close = () => {
     if (closed) return;
     closed = true;
     document.removeEventListener("keydown", onKey);
     const idx = _stack.indexOf(entry);
     if (idx >= 0) _stack.splice(idx, 1);
+    syncHistory();
     overlay.classList.remove("show");
     setTimeout(() => overlay.remove(), 180);
     if (restoreFocus && restoreFocus.isConnected) {
@@ -114,6 +158,7 @@ export function openModal(panel, innerHTML, { wide = false, onClose = null } = {
   };
   entry.close = close;
   _stack.push(entry);
+  syncHistory();
   overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) close(); });
   // Keep scroll/pull-to-refresh gestures from reaching the page behind the
   // sheet. Deliberately NOT done by touching document.body (the companion
