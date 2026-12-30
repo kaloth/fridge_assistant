@@ -463,4 +463,16 @@ class FridgeAssistantPanel extends HTMLElement {
   }
 }
 
-customElements.define("fridge-assistant-panel", FridgeAssistantPanel);
+/* A screen that stays open (a wall tablet) keeps the old panel after an update:
+ * a page can't replace an element it already knows. Load the page afresh then,
+ * but never twice in a row. */
+if (!customElements.get("fridge-assistant-panel")) {
+  customElements.define("fridge-assistant-panel", FridgeAssistantPanel);
+} else {
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem("fa-reloaded")) || 0;
+    sessionStorage.setItem("fa-reloaded", String(Date.now()));
+  } catch (_) { last = Date.now(); /* can't remember it, so don't risk a loop */ }
+  if (Date.now() - last > 60000) location.reload();
+}

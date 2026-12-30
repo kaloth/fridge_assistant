@@ -115,6 +115,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 async def _async_register_static(hass: HomeAssistant) -> None:
     if hass.data[DOMAIN].get(_STATIC_REGISTERED):
         return
+    version = (await async_get_integration(hass, DOMAIN)).version
     panel_dir = Path(__file__).parent / "panel"
     panel_js = panel_dir / "fridge-assistant-panel.js"
     zxing_js = panel_dir / "vendor" / "zxing.min.js"
@@ -124,6 +125,9 @@ async def _async_register_static(hass: HomeAssistant) -> None:
             # imports resolve inside this directory. Uncached so an edit +
             # hard refresh picks up every module without an HA restart.
             StaticPathConfig(f"{URL_BASE}/panel", str(panel_dir), False),
+            # The same files under the version, so a browser can't combine the
+            # new entry module with views it still has from the previous one.
+            StaticPathConfig(f"{URL_BASE}/{version}/panel", str(panel_dir), False),
             StaticPathConfig(f"{URL_BASE}/panel.js", str(panel_js), False),
             # Barcode decoder for browsers without a native BarcodeDetector
             # (notably iOS). Static & versioned, so it may be cached.
@@ -150,7 +154,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         # Versioned URL so a normal reload always picks up the newest panel.
         # Must point inside the /panel directory path so the entry's relative
         # ES-module imports (./strings.js, ./views/…) resolve.
-        module_url=f"{URL_BASE}/panel/fridge-assistant-panel.js?v={version}",
+        module_url=f"{URL_BASE}/{version}/panel/fridge-assistant-panel.js",
         sidebar_title=sidebar_title,
         sidebar_icon=PANEL_ICON,
         require_admin=False,
