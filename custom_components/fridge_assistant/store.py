@@ -971,6 +971,42 @@ class FridgeStore:
         )
         return out
 
+    def items_for_barcode(self, barcode: str) -> list[dict[str, Any]]:
+        """Live items carrying this shop barcode, the one to use first in front.
+
+        A barcode seen before on a product also finds packs of that product
+        that were added without one (from a receipt, say).
+        """
+
+        def norm(value: Any) -> str:
+            # UPC-A and EAN-13 write the same number with and without a zero.
+            digits = "".join(c for c in str(value or "") if c.isdigit())
+            return digits.lstrip("0")
+
+        code = norm(barcode)
+        if not code:
+            return []
+        seen = [*self.items.values(), *((ev.get("item") or {}) for ev in self.history)]
+        names = {
+            _normalize(i.get("name") or "") for i in seen if norm(i.get("barcode")) == code
+        } - {""}
+        found = [
+            i
+            for i in self.items.values()
+            if norm(i.get("barcode")) == code
+            or (not norm(i.get("barcode")) and _normalize(i.get("name") or "") in names)
+        ]
+
+        def use_first(item: dict[str, Any]) -> tuple:
+            started = any(p.get("status") != "open" for p in item.get("portions") or [])
+            return (
+                item.get("expiry_date") or "9999",
+                not started,
+                item.get("added_date") or "",
+            )
+
+        return sorted(found, key=use_first)
+
     def has_order(self, order_ref: str) -> bool:
         """Whether anything from this shop order was already added."""
         return any(i.get("order_ref") == order_ref for i in self.items.values()) or any(

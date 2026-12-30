@@ -132,6 +132,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_stats)
     websocket_api.async_register_command(hass, ws_lookup_barcode)
+    websocket_api.async_register_command(hass, ws_stock_for_barcode)
     websocket_api.async_register_command(hass, ws_print_sticker)
     websocket_api.async_register_command(hass, ws_render_label)
     websocket_api.async_register_command(hass, ws_get_printers)
@@ -547,6 +548,22 @@ async def ws_lookup_barcode(hass, connection, msg) -> None:
     connection.send_result(
         msg["id"], {"barcode": code, "known": known, "product": product}
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stock_for_barcode",
+        vol.Required("barcode"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_stock_for_barcode(hass, connection, msg) -> None:
+    """Which stocked items a scanned shop barcode belongs to."""
+    runtime = _runtime_or_error(hass, connection, msg)
+    if runtime is None:
+        return
+    items = runtime.store.items_for_barcode(msg["barcode"])
+    connection.send_result(msg["id"], {"item_ids": [i["id"] for i in items]})
 
 
 @websocket_api.websocket_command(

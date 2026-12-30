@@ -162,13 +162,18 @@ You can save any AI estimate as a reusable template with one tap.
 
 ### Barcode scanning
 
-Tap the 📷 button next to add (➕) to open the scanner. It has two modes:
+Tap the 📷 button next to add (➕) to open the scanner. It has three modes:
 
 - **🔎 Search** — scan one of your own printed stickers and its item opens immediately.
-- **🍽️ Eat** — scan your own stickers to mark each one *eaten* on the spot, without leaving the
+- **🍽️ Eat** — scan a sticker or a shop barcode to mark it *eaten* on the spot, without leaving the
   camera view (handy right after cooking, to clear out what you used).
+- **🗑️ Bin** — the same, but marks what is left of the item as *tossed*.
 
-Scanning a barcode that *isn't* one of your own labels is treated as a **retail barcode** (EAN/UPC):
+In eat and bin mode a shop barcode finishes the matching pack with the soonest date. The first time a
+barcode is scanned you pick which stocked item it belongs to; after that it is recognised, also on
+later packs with the same name. Every scan can be undone.
+
+In search mode, a barcode that *isn't* one of your own labels is treated as a **retail barcode** (EAN/UPC):
 Fridge Assistant looks it up first against products you've scanned before (works offline, for repeat
 purchases), then against [Open Food Facts](https://world.openfoodfacts.org/) (free, no API key) to
 pre-fill the name, category, quantity and photo of a new item — you just confirm the location and date.

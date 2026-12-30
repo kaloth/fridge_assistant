@@ -38,29 +38,49 @@ function parseOwnCode(raw) {
   return m ? { base: m[1], portion: m[2] ? Number(m[2]) : null } : null;
 }
 
-export async function eatScanned(panel, raw, setStatus, count) {
+/* Shop barcode: EAN-8/13 or UPC (8–14 digits). */
+const RETAIL_RE = /^\d{8,14}$/;
+
+/* Eat or bin whatever was scanned: one of our own labels, or a shop barcode. */
+export async function finishScanned(panel, raw, action, setStatus, count) {
   const val = String(raw || "").trim().toUpperCase();
+  const items = panel._state.items || [];
   const parsed = parseOwnCode(val);
-  if (!parsed) {
-    setStatus(panel.t("notOwnLabel", val));
+  let item = null;
+  if (parsed) {
+    item = items.find((i) => (i.code || "").toUpperCase() === parsed.base);
+    if (!item) { setStatus(panel.t("noActiveItemWithCode", val)); return; }
+  } else if (RETAIL_RE.test(val)) {
+    try {
+      const res = await panel._call("stock_for_barcode", { barcode: val });
+      item = items.find((i) => i.id === res.item_ids[0]) || await pickItem(panel, val);
+    } catch (e) { setStatus(panel.t("couldNotEatRetry")); return; }
+    if (!item) return; // picker closed without choosing
+  } else {
+    setStatus(panel.t("unknownCode", val));
     return;
   }
-  const item = (panel._state.items || []).find(
-    (i) => (i.code || "").toUpperCase() === parsed.base
-  );
-  if (!item) { setStatus(panel.t("noActiveItemWithCode", val)); return; }
+
+  const portion = parsed ? parsed.portion : null;
   const total = (item.portions || []).length || 1;
+  const tossed = action === "tossed";
   let res;
   try {
-    const payload = { item_id: item.id, action: "eaten" };
-    if (parsed.portion != null) payload.portion = parsed.portion;
-    res = await panel._call("consume_portion", payload);
+    if (tossed && portion == null) {
+      // Binning a pack bins what is left of it, not one portion.
+      const done = await panel._call("complete_item", { item_id: item.id, action });
+      res = { completed: true, event: done.event };
+    } else {
+      const payload = { item_id: item.id, action };
+      if (portion != null) payload.portion = portion;
+      res = await panel._call("consume_portion", payload);
+    }
   } catch (e) {
     // Orphaned sticker (portion resized away) or already-eaten portion:
     // explain instead of a bare failure, with a jump to the item.
     const msgs = {
-      portion_not_found: panel.t("portionNotFoundMsg", parsed.portion),
-      portion_consumed: panel.t("portionConsumedMsg", parsed.portion),
+      portion_not_found: panel.t("portionNotFoundMsg", portion),
+      portion_consumed: panel.t("portionConsumedMsg", portion),
       no_open_portions: panel.t("noOpenPortionsMsg"),
     };
     const msg = msgs[e.code];
@@ -74,20 +94,79 @@ export async function eatScanned(panel, raw, setStatus, count) {
     } else setStatus(panel.t("couldNotEatRetry"));
     return;
   }
-  count.n = (count.n || 0) + 1;
-  setStatus(panel.t("eatenStatusCount", item.name, count.n));
+  count[action] = (count[action] || 0) + 1;
+  setStatus(panel.t(tossed ? "tossedStatusCount" : "eatenStatusCount", item.name, count[action]));
   const ev = res.event;
   const undo = ev
     ? { actionLabel: panel.t("undoLabel"), onAction: () => panel._call("restore_item", { event_id: ev.id }).catch(() => {}) }
     : {};
   if (res.completed) {
-    panel._toast(panel.t("completedToast", "🍽️", esc(item.name), true), undo);
+    panel._toast(panel.t("completedToast", tossed ? "🗑️" : "🍽️", esc(item.name), !tossed), undo);
   } else {
     panel._toast(
-      panel.t("portionEatenToast", esc(item.name), res.portion, total, res.remaining),
+      panel.t(tossed ? "portionTossedToast" : "portionEatenToast", esc(item.name), res.portion, total, res.remaining),
       undo
     );
   }
+}
+
+/* A shop barcode nobody linked yet: ask once which stocked product it is and
+ * remember it on every pack of that product. Resolves to the pack to use
+ * first, or null when dismissed. */
+function pickItem(panel, barcode) {
+  return new Promise((resolve) => {
+    const groups = new Map();
+    for (const i of panel._state.items || []) { // already soonest date first
+      if (!groups.has(i.name)) groups.set(i.name, []);
+      groups.get(i.name).push(i);
+    }
+    let hint = [];
+    const h = panel._openModal(`
+      <div class="modal-head">
+        <div class="m-title"><h3>${panel.t("whichItemTitle")}</h3><div class="m-sub" id="wi-sub">${panel.t("whichItemSub")}</div></div>
+        <button class="icon-btn" id="wi-close" aria-label="${panel.t("closeBtn")}"><ha-icon icon="mdi:close"></ha-icon></button>
+      </div>
+      <div class="search big"><ha-icon icon="mdi:magnify" style="--mdc-icon-size:18px;color:var(--fa-muted)"></ha-icon><input id="wi-search" placeholder="${panel.t("searchPlaceholder")}" autocomplete="off"></div>
+      <div class="tp-list" id="wi-list"></div>
+    `, { wide: true, onClose: () => resolve(null) }); // no-op once chosen
+    const q = (s) => h.modal.querySelector(s);
+    const words = (t) => String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
+    const render = () => {
+      const needle = q("#wi-search").value.trim().toLowerCase();
+      const score = (name) => words(name).filter((w) => hint.includes(w)).length;
+      const names = [...groups.keys()]
+        .filter((n) => n.toLowerCase().includes(needle))
+        .sort((a, b) => score(b) - score(a) || a.localeCompare(b));
+      q("#wi-list").innerHTML = names.map((n) => {
+        const packs = groups.get(n), lm = panel._locMeta(packs[0].location);
+        return `<button class="tp-item" data-name="${esc(n)}">
+          <span class="tp-emoji">${packs[0].emoji || "🍽️"}</span>
+          <span class="tp-name"><b>${esc(n)}</b><small>${lm.emoji || ""} ${esc(lm.label)}${packs.length > 1 ? ` · ${panel.t("inStockCount", packs.length)}` : ""}</small></span>
+        </button>`;
+      }).join("") || `<div class="empty small"><p>${panel.t("nothingFound")}</p></div>`;
+      q("#wi-list").querySelectorAll("[data-name]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const packs = groups.get(b.dataset.name);
+          resolve(packs[0]);
+          h.close();
+          // Different barcodes for one product are fine: keep an earlier one.
+          for (const p of packs.filter((x) => !x.barcode)) {
+            await panel._call("update_item", { item_id: p.id, changes: { barcode } }).catch(() => {});
+          }
+        }));
+    };
+    q("#wi-close").addEventListener("click", h.close);
+    q("#wi-search").addEventListener("input", render);
+    render();
+    // Best effort: the product's public name puts likely matches on top.
+    panel._call("lookup_barcode", { barcode }).then((r) => {
+      const src = (r && (r.known || r.product)) || null;
+      if (!src || !src.name || !h.modal.isConnected) return;
+      hint = words(`${(r.product && r.product.brand) || ""} ${src.name}`);
+      q("#wi-sub").textContent = panel.t("looksLike", src.name);
+      render();
+    }).catch(() => {});
+  });
 }
 
 export async function openScanner(panel) {
@@ -105,6 +184,7 @@ export async function openScanner(panel) {
     <div class="seg sc-mode" id="sc-mode">
       <button type="button" data-mode="find" class="on">${panel.t("searchModeBtn")}</button>
       <button type="button" data-mode="eat">${panel.t("eatModeBtn")}</button>
+      <button type="button" data-mode="bin">${panel.t("binModeBtn")}</button>
     </div>
     <div class="scanbox${canLive ? "" : " hidden"}" id="sc-box">
       <video id="sc-video" playsinline muted></video><div class="scan-frame"></div>
@@ -125,22 +205,29 @@ export async function openScanner(panel) {
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
   };
   let mode = "find", lastCode = "", lastTs = 0;
-  const eatCount = { n: 0 };
+  const counts = {};
+  let busy = false;
   const setStatus = (t) => { const s = q("#sc-status"); if (s) s.textContent = t; };
   // Debounced router: search opens the item; eat marks it eaten and keeps scanning.
-  const handle = (raw) => {
+  const handle = async (raw) => {
+    if (busy) return;
     const now = Date.now();
-    if (raw === lastCode && now - lastTs < 2500) return;
+    const again = raw === lastCode && now - lastTs < 2500;
+    // Every sighting counts, so a pack held in view is only finished once:
+    // with several of the same in stock, the next one needs a fresh scan.
     lastCode = raw; lastTs = now;
-    if (mode === "eat") eatScanned(panel, raw, setStatus, eatCount);
-    else { stop(); onScan(panel, raw, h); }
+    if (again) return;
+    if (mode === "find") { stop(); onScan(panel, raw, h); return; }
+    busy = true;
+    try { await finishScanned(panel, raw, mode === "bin" ? "tossed" : "eaten", setStatus, counts); }
+    finally { busy = false; lastTs = Date.now(); }
   };
   const modeEl = q("#sc-mode");
   modeEl.querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
       mode = b.dataset.mode;
       modeEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-      setStatus(mode === "eat" ? panel.t("eatModeStatus") : panel.t("aimAtBarcode"));
+      setStatus(panel.t({ eat: "eatModeStatus", bin: "binModeStatus" }[mode] || "aimAtBarcode"));
     }));
   q("#sc-close").addEventListener("click", () => { stop(); h.close(); });
 
@@ -223,7 +310,7 @@ export async function openScanner(panel) {
       if (stopped || !video.isConnected) { stop(); return; }
       try {
         const codes = await det.detect(video);
-        if (codes && codes.length) { handle(codes[0].rawValue); return; }
+        if (codes && codes.length) handle(codes[0].rawValue);
       } catch (e) { /* transient decode error */ }
       if (!stopped) timer = setTimeout(tick, 170);
     };
@@ -255,7 +342,7 @@ export async function openScanner(panel) {
         cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
         try {
           const result = decodeCrop();
-          if (result) { handle(result.getText()); return; }
+          if (result) handle(result.getText());
         } catch (e) { /* no barcode in this frame */ }
       }
       if (!stopped) timer = setTimeout(tick, 150);
@@ -281,7 +368,7 @@ export function onScan(panel, raw, h) {
     return;
   }
   // Public retail barcode: EAN-8/13 or UPC (8–14 digits).
-  if (/^\d{8,14}$/.test(val)) { onRetailBarcode(panel, val); return; }
+  if (RETAIL_RE.test(val)) { onRetailBarcode(panel, val); return; }
   panel._toast(panel.t("unknownCode", esc(val)), { type: "bad" });
 }
 

@@ -17,7 +17,7 @@ import { openModal, syncHistory, toast, wireDateField } from "./lib/surface.js";
 import { aiEstimate, openAddModal } from "./views/add-item.js";
 import { completeItem, openInspector } from "./views/inspector.js";
 import { aiNewTemplate, openTemplateEditor, openTemplatePicker, openTemplatesManager } from "./views/templates.js";
-import { eatScanned, onRetailBarcode, onScan, openScanner } from "./views/scanner.js";
+import { finishScanned, onRetailBarcode, onScan, openScanner } from "./views/scanner.js";
 import { historyRow, openHistory, relTime } from "./views/history.js";
 import { openStats } from "./views/stats.js";
 import { openCleanModal } from "./views/cleanup.js";
@@ -170,7 +170,7 @@ class FridgeAssistantPanel extends HTMLElement {
   _openTemplateEditor(tpl, isNew, onChanged) { return openTemplateEditor(this, tpl, isNew, onChanged); }
   _openItemModal(item, opts) { return openInspector(this, item, opts); }
   _completeItem(item, action, close) { return completeItem(this, item, action, close); }
-  _eatScanned(raw, setStatus, count) { return eatScanned(this, raw, setStatus, count); }
+  _finishScanned(raw, action, setStatus, count) { return finishScanned(this, raw, action, setStatus, count); }
   _openScanner() { return openScanner(this); }
   _onScan(raw, h) { return onScan(this, raw, h); }
   _onRetailBarcode(code) { return onRetailBarcode(this, code); }
