@@ -1,0 +1,861 @@
+{
+  "krop-sla": {
+    "name": "Lettuce",
+    "aliases": [
+      "head of lettuce",
+      "iceberg lettuce",
+      "little gem",
+      "romaine"
+    ],
+    "notes": "Keep in the salad drawer; not suitable for freezing."
+  },
+  "spinazie": {
+    "name": "Spinach",
+    "aliases": [
+      "fresh spinach",
+      "baby spinach"
+    ],
+    "notes": "Doesn't keep long; blanch before freezing."
+  },
+  "wortel": {
+    "name": "Carrots",
+    "aliases": [
+      "carrot",
+      "baby carrots",
+      "chantenay carrots"
+    ],
+    "notes": "Carrots keep for weeks in the fridge."
+  },
+  "broccoli": {
+    "name": "Broccoli",
+    "aliases": [
+      "broccoli florets",
+      "tenderstem"
+    ],
+    "notes": "Blanch before freezing."
+  },
+  "komkommer": {
+    "name": "Cucumber",
+    "aliases": [
+      "cucumbers"
+    ],
+    "notes": "Goes watery when frozen; not recommended."
+  },
+  "paprika": {
+    "name": "Pepper",
+    "aliases": [
+      "peppers",
+      "red pepper",
+      "yellow pepper",
+      "green pepper",
+      "bell pepper"
+    ],
+    "notes": "Freezes well in strips for stir fries."
+  },
+  "ui": {
+    "name": "Onion",
+    "aliases": [
+      "onions",
+      "brown onion",
+      "red onion"
+    ],
+    "notes": "Keep whole onions somewhere dry and dark, out of the fridge."
+  },
+  "aardappel": {
+    "name": "Potatoes",
+    "aliases": [
+      "potato",
+      "new potatoes",
+      "baking potatoes"
+    ],
+    "notes": "Keep somewhere dark and cool, not in the fridge."
+  },
+  "tomaat": {
+    "name": "Tomatoes",
+    "aliases": [
+      "tomato",
+      "cherry tomatoes",
+      "vine tomatoes"
+    ],
+    "notes": "Tastier at room temperature; the fridge only makes them last longer."
+  },
+  "bloemkool": {
+    "name": "Cauliflower",
+    "aliases": [
+      "cauliflower florets"
+    ],
+    "notes": "Blanch before freezing."
+  },
+  "courgette": {
+    "name": "Courgette",
+    "aliases": [
+      "courgettes",
+      "zucchini"
+    ],
+    "notes": "Freezes well when grated."
+  },
+  "champignons": {
+    "name": "Mushrooms",
+    "aliases": [
+      "mushroom",
+      "chestnut mushrooms",
+      "button mushrooms"
+    ],
+    "notes": "Keep in a paper bag, not sealed in plastic."
+  },
+  "sperziebonen": {
+    "name": "Green beans",
+    "aliases": [
+      "fine beans",
+      "french beans"
+    ],
+    "notes": "Blanch before freezing."
+  },
+  "prei": {
+    "name": "Leek",
+    "aliases": [
+      "leeks"
+    ],
+    "notes": "Freezes well cut into rings."
+  },
+  "andijvie": {
+    "name": "Endive",
+    "aliases": [
+      "curly endive",
+      "escarole"
+    ],
+    "notes": "Blanch before freezing."
+  },
+  "boerenkool": {
+    "name": "Kale",
+    "aliases": [
+      "curly kale",
+      "chopped kale",
+      "cavolo nero"
+    ],
+    "notes": "Fine to freeze raw."
+  },
+  "banaan": {
+    "name": "Banana",
+    "aliases": [
+      "bananas"
+    ],
+    "notes": "The fridge turns the skin brown; freeze peeled for smoothies."
+  },
+  "appel": {
+    "name": "Apple",
+    "aliases": [
+      "apples",
+      "gala apples",
+      "braeburn"
+    ],
+    "notes": "Apples stay crisp longest in the fridge."
+  },
+  "aardbeien": {
+    "name": "Strawberries",
+    "aliases": [
+      "strawberry",
+      "fresh strawberries"
+    ],
+    "notes": "Wash just before eating."
+  },
+  "druiven": {
+    "name": "Grapes",
+    "aliases": [
+      "grape",
+      "red grapes",
+      "green grapes",
+      "seedless grapes"
+    ],
+    "notes": "Frozen grapes make a nice cold snack."
+  },
+  "citroen": {
+    "name": "Lemon",
+    "aliases": [
+      "lemons"
+    ],
+    "notes": "Freeze the zest and juice separately in ice cubes."
+  },
+  "sinaasappel": {
+    "name": "Orange",
+    "aliases": [
+      "oranges"
+    ],
+    "notes": "Keep cool to make them last longest."
+  },
+  "peer": {
+    "name": "Pear",
+    "aliases": [
+      "pears",
+      "conference pears"
+    ],
+    "notes": "Ripen at room temperature, then keep cold."
+  },
+  "blauwe-bessen": {
+    "name": "Blueberries",
+    "aliases": [
+      "blueberry"
+    ],
+    "notes": "Excellent for freezing."
+  },
+  "mango": {
+    "name": "Mango",
+    "aliases": [
+      "mangoes",
+      "mangos"
+    ],
+    "notes": "Ripen at room temperature; can be frozen in cubes."
+  },
+  "avocado": {
+    "name": "Avocado",
+    "aliases": [
+      "avocados"
+    ],
+    "notes": "Browns quickly once cut; sprinkle with lemon juice."
+  },
+  "kiwi": {
+    "name": "Kiwi",
+    "aliases": [
+      "kiwis",
+      "kiwi fruit"
+    ],
+    "notes": "Ripens faster next to an apple or banana."
+  },
+  "melk": {
+    "name": "Milk",
+    "aliases": [
+      "semi skimmed milk",
+      "whole milk",
+      "skimmed milk",
+      "fresh milk"
+    ],
+    "notes": "Once open, use within a few days."
+  },
+  "yoghurt": {
+    "name": "Yoghurt",
+    "aliases": [
+      "yogurt",
+      "natural yoghurt",
+      "natural yogurt",
+      "greek yoghurt",
+      "greek yogurt"
+    ],
+    "notes": "May separate after freezing; stir well."
+  },
+  "jonge-kaas": {
+    "name": "Mild cheese",
+    "aliases": [
+      "mild cheddar",
+      "gouda",
+      "edam",
+      "sliced cheese"
+    ],
+    "notes": "Wrap airtight so it doesn't dry out."
+  },
+  "oude-kaas": {
+    "name": "Mature cheese",
+    "aliases": [
+      "mature cheddar",
+      "cheddar",
+      "hard cheese",
+      "parmesan"
+    ],
+    "notes": "Hard cheese keeps for a long time in the fridge."
+  },
+  "roomkaas": {
+    "name": "Cream cheese",
+    "aliases": [
+      "soft cheese",
+      "philadelphia",
+      "cheese spread"
+    ],
+    "notes": "Goes grainy after freezing."
+  },
+  "boter": {
+    "name": "Butter",
+    "aliases": [
+      "unsalted butter",
+      "salted butter"
+    ],
+    "notes": "Freezes very well."
+  },
+  "slagroom": {
+    "name": "Cream",
+    "aliases": [
+      "double cream",
+      "whipping cream",
+      "single cream"
+    ],
+    "notes": "Can be frozen in whipped dollops."
+  },
+  "kwark": {
+    "name": "Quark",
+    "aliases": [
+      "low fat quark",
+      "full fat quark"
+    ],
+    "notes": "May separate after freezing."
+  },
+  "karnemelk": {
+    "name": "Buttermilk",
+    "aliases": [
+      "fresh buttermilk"
+    ],
+    "notes": ""
+  },
+  "creme-fraiche": {
+    "name": "Crème fraîche",
+    "aliases": [
+      "creme fraiche",
+      "sour cream",
+      "soured cream"
+    ],
+    "notes": "Separates easily; freezing isn't recommended."
+  },
+  "geraspte-kaas": {
+    "name": "Grated cheese",
+    "aliases": [
+      "pizza cheese",
+      "grated cheddar",
+      "grated mozzarella"
+    ],
+    "notes": "Can be used straight from the freezer."
+  },
+  "kipfilet-rauw": {
+    "name": "Raw chicken breast",
+    "aliases": [
+      "chicken",
+      "raw chicken",
+      "chicken breast",
+      "chicken breasts",
+      "chicken fillets"
+    ],
+    "notes": "Use or freeze raw chicken quickly."
+  },
+  "gehakt-rauw": {
+    "name": "Raw mince",
+    "aliases": [
+      "mince",
+      "minced beef",
+      "beef mince",
+      "pork mince"
+    ],
+    "notes": "Raw mince spoils quickly; use or freeze it the same day."
+  },
+  "spek": {
+    "name": "Bacon",
+    "aliases": [
+      "back bacon",
+      "streaky bacon",
+      "bacon rashers",
+      "lardons"
+    ],
+    "notes": ""
+  },
+  "kip-gebraden": {
+    "name": "Cooked chicken",
+    "aliases": [
+      "roast chicken",
+      "rotisserie chicken",
+      "chicken leftovers"
+    ],
+    "notes": "Cool within 2 hours of cooking."
+  },
+  "rookworst": {
+    "name": "Smoked sausage",
+    "aliases": [
+      "rookworst",
+      "sausage"
+    ],
+    "notes": ""
+  },
+  "ham-vleeswaren": {
+    "name": "Ham",
+    "aliases": [
+      "sliced ham",
+      "cooked ham",
+      "sliced meats",
+      "cold cuts"
+    ],
+    "notes": "Finish opened sliced meats quickly."
+  },
+  "salami": {
+    "name": "Salami",
+    "aliases": [
+      "pepperoni",
+      "chorizo",
+      "cured sausage"
+    ],
+    "notes": ""
+  },
+  "biefstuk-rauw": {
+    "name": "Raw steak",
+    "aliases": [
+      "steak",
+      "beef steak",
+      "stewing beef",
+      "diced beef"
+    ],
+    "notes": "Whole cuts of red meat keep longer than mince."
+  },
+  "hamburger-rauw": {
+    "name": "Raw burgers",
+    "aliases": [
+      "burger",
+      "burgers",
+      "beef burgers"
+    ],
+    "notes": "Like mince: use quickly or freeze."
+  },
+  "zalm-rauw": {
+    "name": "Raw salmon",
+    "aliases": [
+      "salmon",
+      "salmon fillet",
+      "salmon fillets",
+      "fresh salmon"
+    ],
+    "notes": "Cook or freeze fresh fish the same day."
+  },
+  "garnalen": {
+    "name": "Prawns",
+    "aliases": [
+      "prawn",
+      "king prawns",
+      "peeled prawns",
+      "shrimp"
+    ],
+    "notes": "Use quickly and keep cold."
+  },
+  "witvis-kabeljauw": {
+    "name": "White fish",
+    "aliases": [
+      "cod",
+      "cod fillets",
+      "haddock",
+      "sea bass",
+      "tilapia"
+    ],
+    "notes": "Use fresh white fish the same day."
+  },
+  "gerookte-zalm": {
+    "name": "Smoked salmon",
+    "aliases": [
+      "smoked salmon slices"
+    ],
+    "notes": "Once open, use within two days."
+  },
+  "tonijn-blik-open": {
+    "name": "Tinned tuna (open)",
+    "aliases": [
+      "tinned tuna",
+      "canned tuna",
+      "tuna open"
+    ],
+    "notes": "Move to a sealed container after opening."
+  },
+  "haring": {
+    "name": "Herring",
+    "aliases": [
+      "soused herring",
+      "rollmops"
+    ],
+    "notes": "Keep cold and eat soon."
+  },
+  "macaroni-met-vlees": {
+    "name": "Pasta with meat sauce",
+    "aliases": [
+      "pasta bolognese",
+      "spaghetti bolognese",
+      "macaroni",
+      "bolognese"
+    ],
+    "notes": "Let it cool before freezing."
+  },
+  "nasi": {
+    "name": "Fried rice",
+    "aliases": [
+      "nasi goreng",
+      "egg fried rice"
+    ],
+    "notes": "Cool cooked rice quickly for food safety."
+  },
+  "verse-soep": {
+    "name": "Fresh soup",
+    "aliases": [
+      "soup",
+      "homemade soup"
+    ],
+    "notes": "Let it cool, then freeze in portions."
+  },
+  "stamppot": {
+    "name": "Mash with vegetables",
+    "aliases": [
+      "stamppot",
+      "colcannon",
+      "bubble and squeak"
+    ],
+    "notes": "Let it cool before freezing."
+  },
+  "rijst-gekookt": {
+    "name": "Cooked rice",
+    "aliases": [
+      "boiled rice",
+      "white rice cooked",
+      "brown rice cooked"
+    ],
+    "notes": "Cool quickly and reheat no more than once."
+  },
+  "pasta-gekookt": {
+    "name": "Cooked pasta",
+    "aliases": [
+      "spaghetti cooked",
+      "penne cooked"
+    ],
+    "notes": "Toss in a little oil so it doesn't stick."
+  },
+  "curry": {
+    "name": "Curry",
+    "aliases": [
+      "chicken curry",
+      "green curry",
+      "red curry"
+    ],
+    "notes": "Let it cool before freezing."
+  },
+  "lasagne": {
+    "name": "Lasagne",
+    "aliases": [
+      "lasagna",
+      "beef lasagne",
+      "vegetable lasagne"
+    ],
+    "notes": "Freezing in portions makes defrosting easier."
+  },
+  "pannenkoeken": {
+    "name": "Pancakes",
+    "aliases": [
+      "pancake",
+      "crepes"
+    ],
+    "notes": "Put baking paper between the pancakes in the freezer."
+  },
+  "bami": {
+    "name": "Fried noodles",
+    "aliases": [
+      "bami goreng",
+      "chow mein"
+    ],
+    "notes": "Cool quickly after cooking."
+  },
+  "aardappelpuree": {
+    "name": "Mashed potato",
+    "aliases": [
+      "mash",
+      "mashed potatoes"
+    ],
+    "notes": "Let it cool before freezing."
+  },
+  "groentesoep": {
+    "name": "Vegetable soup",
+    "aliases": [
+      "fresh vegetable soup",
+      "tomato soup"
+    ],
+    "notes": "Excellent for freezing in portions."
+  },
+  "brood": {
+    "name": "Bread",
+    "aliases": [
+      "loaf of bread",
+      "wholemeal bread",
+      "white bread",
+      "brown bread"
+    ],
+    "notes": "The fridge makes bread go stale; freeze it in portions."
+  },
+  "croissant": {
+    "name": "Croissant",
+    "aliases": [
+      "croissants",
+      "butter croissant"
+    ],
+    "notes": "Warm through after defrosting to freshen it up."
+  },
+  "wraps": {
+    "name": "Wraps",
+    "aliases": [
+      "wrap",
+      "tortilla wraps",
+      "tortillas"
+    ],
+    "notes": ""
+  },
+  "bagels": {
+    "name": "Bagels",
+    "aliases": [
+      "bagel"
+    ],
+    "notes": "Freeze, then toast straight from the freezer."
+  },
+  "beschuit": {
+    "name": "Dutch crispbakes",
+    "aliases": [
+      "beschuit",
+      "rusks",
+      "crispbakes"
+    ],
+    "notes": "Keep dry and airtight so they stay crisp."
+  },
+  "krentenbollen": {
+    "name": "Currant buns",
+    "aliases": [
+      "currant bun",
+      "raisin buns",
+      "fruit buns"
+    ],
+    "notes": "Freeze separately so you can take out one at a time."
+  },
+  "pesto": {
+    "name": "Pesto (open)",
+    "aliases": [
+      "pesto",
+      "green pesto",
+      "red pesto",
+      "pesto jar"
+    ],
+    "notes": "Cover with a thin layer of olive oil so it doesn't dry out."
+  },
+  "mayonaise-open": {
+    "name": "Mayonnaise (open)",
+    "aliases": [
+      "mayonnaise",
+      "mayo",
+      "mayo open"
+    ],
+    "notes": "Keep in the fridge after opening."
+  },
+  "ketchup-open": {
+    "name": "Ketchup (open)",
+    "aliases": [
+      "ketchup",
+      "tomato ketchup"
+    ],
+    "notes": "Keeps for months in the fridge once open."
+  },
+  "hummus": {
+    "name": "Hummus",
+    "aliases": [
+      "houmous",
+      "chickpea dip"
+    ],
+    "notes": ""
+  },
+  "tomatensaus-open": {
+    "name": "Tomato sauce (open)",
+    "aliases": [
+      "tomato sauce",
+      "pasta sauce open",
+      "passata open"
+    ],
+    "notes": "Freeze the rest for your next pasta."
+  },
+  "mosterd-open": {
+    "name": "Mustard (open)",
+    "aliases": [
+      "mustard",
+      "dijon mustard",
+      "wholegrain mustard"
+    ],
+    "notes": "Keeps for a long time in the fridge."
+  },
+  "sojasaus-open": {
+    "name": "Soy sauce (open)",
+    "aliases": [
+      "soy sauce",
+      "soya sauce"
+    ],
+    "notes": "The salt keeps it good for a very long time."
+  },
+  "appelmoes-open": {
+    "name": "Apple sauce (open)",
+    "aliases": [
+      "apple sauce",
+      "apple puree"
+    ],
+    "notes": ""
+  },
+  "verse-pesto-koelvers": {
+    "name": "Fresh pesto (chilled)",
+    "aliases": [
+      "fresh pesto",
+      "chilled pesto"
+    ],
+    "notes": "Chilled pesto doesn't keep as long as pesto from a jar."
+  },
+  "verse-jus": {
+    "name": "Fresh orange juice",
+    "aliases": [
+      "orange juice",
+      "freshly squeezed juice"
+    ],
+    "notes": "Drink fresh juice soon; it freezes well."
+  },
+  "open-witte-wijn": {
+    "name": "White wine (open)",
+    "aliases": [
+      "white wine",
+      "white wine open",
+      "wine"
+    ],
+    "notes": "Freeze the rest in ice cubes for sauces."
+  },
+  "open-rode-wijn": {
+    "name": "Red wine (open)",
+    "aliases": [
+      "red wine",
+      "red wine open"
+    ],
+    "notes": "Keep closed and cool to make it last longer."
+  },
+  "plantaardige-melk-open": {
+    "name": "Plant-based milk (open)",
+    "aliases": [
+      "oat milk",
+      "oat drink",
+      "soya milk",
+      "almond milk"
+    ],
+    "notes": "Shake well; may separate after freezing."
+  },
+  "vruchtensap-open": {
+    "name": "Fruit juice (open)",
+    "aliases": [
+      "fruit juice",
+      "apple juice",
+      "juice"
+    ],
+    "notes": ""
+  },
+  "eieren": {
+    "name": "Eggs",
+    "aliases": [
+      "egg",
+      "free range eggs",
+      "medium eggs",
+      "large eggs"
+    ],
+    "notes": "Can be frozen beaten, but not in the shell."
+  },
+  "gekookt-ei": {
+    "name": "Boiled egg",
+    "aliases": [
+      "boiled eggs",
+      "hard boiled egg",
+      "hard boiled eggs"
+    ],
+    "notes": "Keeps longer in its shell than peeled."
+  },
+  "restjes-algemeen": {
+    "name": "Leftovers",
+    "aliases": [
+      "leftover",
+      "leftover food"
+    ],
+    "notes": "Cool within 2 hours and seal well."
+  },
+  "restjes-ovenschotel": {
+    "name": "Leftover oven bake",
+    "aliases": [
+      "leftover casserole",
+      "leftover pasta bake",
+      "leftover gratin"
+    ],
+    "notes": "Let it cool before freezing."
+  },
+  "tofu-open": {
+    "name": "Tofu (open)",
+    "aliases": [
+      "tofu"
+    ],
+    "notes": "Once open, keep it under water and change the water daily."
+  },
+  "olijven-open": {
+    "name": "Olives (open)",
+    "aliases": [
+      "olives",
+      "green olives",
+      "black olives"
+    ],
+    "notes": "Keep in their own liquid."
+  },
+  "verse-basilicum": {
+    "name": "Fresh herbs",
+    "aliases": [
+      "herbs",
+      "basil",
+      "fresh basil",
+      "parsley",
+      "coriander"
+    ],
+    "notes": "Can be frozen in ice cubes, finely chopped with oil."
+  },
+  "tuinbonen": {
+    "name": "Broad beans",
+    "aliases": [
+      "fresh broad beans"
+    ],
+    "notes": "Blanch before freezing."
+  },
+  "doperwten": {
+    "name": "Peas",
+    "aliases": [
+      "pea",
+      "garden peas",
+      "fresh peas"
+    ],
+    "notes": "Excellent for freezing."
+  },
+  "mais": {
+    "name": "Sweetcorn",
+    "aliases": [
+      "corn",
+      "corn on the cob"
+    ],
+    "notes": "Sweetest when fresh; use quickly or freeze."
+  },
+  "frambozen": {
+    "name": "Raspberries",
+    "aliases": [
+      "raspberry",
+      "fresh raspberries"
+    ],
+    "notes": "Delicate fruit; freezes well."
+  },
+  "meloen": {
+    "name": "Melon",
+    "aliases": [
+      "galia melon",
+      "cantaloupe",
+      "watermelon"
+    ],
+    "notes": "Once cut, keep covered in the fridge."
+  },
+  "pizza-margherita": {
+    "name": "Pizza",
+    "aliases": [
+      "margherita pizza",
+      "margherita",
+      "leftover pizza"
+    ],
+    "notes": "Cover and chill leftover pizza; reheat in the oven or a pan."
+  },
+  "pindakaas": {
+    "name": "Peanut butter",
+    "aliases": [
+      "smooth peanut butter",
+      "crunchy peanut butter"
+    ],
+    "notes": "Doesn't need the fridge; keep dry and well sealed."
+  }
+}

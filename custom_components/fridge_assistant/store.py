@@ -51,6 +51,9 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 SEED_PATH = Path(__file__).parent / "data" / "seed_templates.json"
+# English name/aliases/notes per template id; the Dutch file stays the source
+# for everything else (shelf life, category, icon).
+SEED_EN_PATH = SEED_PATH.with_name("seed_templates_en.json")
 
 
 def _normalize(text: str) -> str:
@@ -69,9 +72,12 @@ _STOP = {
     "met", "en", "de", "het", "een", "van", "in", "op", "gekookt", "rauw", "vers",
     "zonder", "geen", "restje", "restjes", "beetje", "oud", "oude", "half", "halve",
     "stukje", "stukjes", "verse", "gebakken", "gekookte",
+    # English. "raw" and "cooked" are left out on purpose: they decide how long
+    # something keeps.
+    "with", "and", "the", "a", "of", "some", "fresh", "without", "no",
 }
 # Words that flip meaning: what follows is explicitly excluded.
-_NEG_WORDS = {"zonder", "geen"}
+_NEG_WORDS = {"zonder", "geen", "without", "no"}
 
 
 def _tokens(text: str) -> set[str]:
@@ -85,7 +91,7 @@ def _negated_tokens(text: str) -> set[str]:
     for i, word in enumerate(words):
         if word in _NEG_WORDS:
             neg.update(words[i + 1 : i + 3])
-    return {t for t in neg if t and t not in ("met", "en", "de", "het", "een", "van")}
+    return {t for t in neg if t and t not in ("met", "en", "de", "het", "een", "van", "and", "the", "a", "any")}
 
 
 def parse_date(value: str | None) -> date | None:
@@ -295,9 +301,15 @@ class FridgeStore:
         except (OSError, ValueError) as err:  # pragma: no cover - defensive
             _LOGGER.warning("Could not read seed templates: %s", err)
             return {}
+        texts: dict[str, dict[str, Any]] = {}
+        if resolve_language(self.hass) == "en":
+            try:
+                texts = json.loads(SEED_EN_PATH.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as err:  # pragma: no cover - defensive
+                _LOGGER.warning("Could not read English templates: %s", err)
         result: dict[str, dict[str, Any]] = {}
         for tpl in raw.get("templates", []):
-            tpl = dict(tpl)
+            tpl = {**tpl, **texts.get(tpl["id"], {})}
             tpl["source"] = "builtin"
             result[tpl["id"]] = tpl
         return result
