@@ -66,8 +66,9 @@ full undo. It works completely offline; everything that uses the internet is opt
 - 🗂️ **Inspector drawer** — on desktop an item opens in a side drawer (the list stays visible and
   clickable); on mobile everything remains a bottom sheet. History and the templates manager use the
   same drawer.
-- 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or scan a retail barcode
-  to add a new grocery product with its name/photo/quantity pre-filled.
+- 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or a shop barcode to add a new
+  product with its name, photo and quantity pre-filled. Finished something? Switch the scanner to
+  **Eat** or **Bin** and scan either one to mark it eaten or binned on the spot.
 - 👤 **Who added what** — items remember who put them in, shown with their Home Assistant person avatar.
 - ⚖️ **Amounts & prices** — track what is left of a pack (300 g of 500 g), and what it cost.
 - 📊 **Statistics** — what you spent, what went in the bin and what is still in stock, per category and
