@@ -21,7 +21,7 @@ scan, and finish items right from your phone — standing in front of the open d
 
 It's built to be genuinely useful for a household with more than one person: every item remembers
 *who* put it in, finishing an item (eaten / binned) is logged with *who* and *when*, and there's a
-full undo. It works completely offline; AI estimates and the printer add-on are both optional.
+full undo. It works completely offline; everything that uses the internet is optional.
 
 ## Table of contents
 
@@ -34,6 +34,9 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
   - [AI estimates](#ai-estimates)
   - [Barcode scanning](#barcode-scanning)
   - [Multi-user tracking & history](#multi-user-tracking--history)
+  - [Amounts & prices](#amounts--prices)
+  - [Statistics](#statistics)
+  - [Prices over time](#prices-over-time)
   - [Notifications](#notifications)
   - [Mobile-first design](#mobile-first-design)
 - [Language](#language)
@@ -49,8 +52,8 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 
 ## Features
 
-- 📋 **Inventory** across fridge, freezer and pantry, with search and per-location filters.
-- 🗓️ **Automatic expiry dates** from a built-in database of 99 common products & dishes (Dutch, i18n-ready),
+- 📋 **Inventory** across fridge, freezer and pantry, with search and filters.
+- 🗓️ **Automatic expiry dates** from a built-in database of 99 common products & dishes (Dutch and English),
   matched conservatively — it will ask rather than guess wrong.
 - ✨ **AI estimates** for anything not in the database, via your existing Home Assistant conversation
   agent or a direct OpenAI key.
@@ -66,15 +69,18 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 - 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or scan a retail barcode
   to add a new grocery product with its name/photo/quantity pre-filled.
 - 👤 **Who added what** — items remember who put them in, shown with their Home Assistant person avatar.
-- 📈 **Prices over time** — your own inflation next to the official food inflation of your country (from the OECD; only the
-  country is sent), and a price chart per product.
+- ⚖️ **Amounts & prices** — track what is left of a pack (300 g of 500 g), and what it cost.
+- 📊 **Statistics** — what you spent, what went in the bin and what is still in stock, per category and
+  per order. See [Statistics](#statistics).
+- 📈 **Prices over time** — your own grocery inflation next to the official figure for your country, and
+  a price chart per product. See [Prices over time](#prices-over-time).
 - ✅ **Finish items** as *eaten* or *binned*, logged in a paginated history with who/when — with undo.
 - 🔔 **Expiry notifications** — a persistent notification + event fires daily (time configurable) for
   anything expired or expiring soon.
 - 🧹 **Clean-up mode** — clear out everything past its date in one tap.
 - 📱 **Mobile-first panel** — built for using with your phone in hand, standing at the open fridge door.
-- 🌐 **Fully local** — works with zero internet access; AI estimates, barcode lookups and the printer
-  add-on are all optional.
+- 🌐 **Fully local** — works with zero internet access; AI estimates, barcode lookups, official inflation
+  figures and the printer add-on are all optional.
 
 ## Screenshots
 
@@ -138,10 +144,10 @@ lets you eat, bin or reprint per portion, and resize the batch without disturbin
 
 ### Automatic expiry estimation
 
-A seed database of 99 Dutch recipes/products (84 ingredients, 15 dishes) maps product names to
+A seed database of 99 recipes/products (84 ingredients, 15 dishes) maps product names to
 shelf-life in days, per location. Typing a name matches conservatively — an exact or near-exact
 match is auto-suggested, but a loose one-word overlap is not (so "pizza" won't silently become
-"cheese"), and negations like *"macaroni zonder vlees"* ("without meat") correctly exclude templates
+"cheese"), and negations like *"macaroni without meat"* correctly exclude templates
 that mention the excluded word. Every suggestion can be dismissed in favour of a manual date, a
 different template, or an AI estimate.
 
@@ -198,8 +204,46 @@ their avatar — pulled from a linked `person` entity's photo, or coloured initi
 Finishing an item — 🍽️ **Eaten** or 🗑️ **Binned** — moves it into a **paginated history** log (who,
 what, when), reachable via 📜 in the top bar. Every finish action can be **undone**, restoring the item
 with its original id and code so a physical sticker still matches. History is capped at the most recent
-5000 events (a rolling window) so storage stays bounded — but your *active* inventory is never purged
+20,000 events (a rolling window) so storage stays bounded — but your *active* inventory is never purged
 automatically; an item only leaves the fridge when you finish it yourself.
+
+### Amounts & prices
+
+An item can have an **amount** (`500 g`, `1 L`, `6 units`), read from what you type or from the name. Use
+part of it and the item shows what is left; bin the rest and only that part counts as waste. A pack can
+also carry its **price**, an **order number** and whether its date is a *use by* or a *best before*.
+
+A whole delivery can be added at once with the `add_items` service, for example by an AI assistant that
+read the receipt. Give `finished_date` as well to add an old receipt: its items go straight to the
+history, so they count for prices without showing up in stock.
+
+### Statistics
+
+The statistics screen covers the food added in the last 30 days, the last 90 days, or everything:
+
+- **Spent, binned and in stock now** — in money, with the binned part as a percentage of spend.
+- **Spend by category** and **per order** — each with a bar showing how much was eaten, binned or is left.
+- **Most binned** — the products that cost you most in waste.
+- **How long things last** — the average number of days before a product is finished, once it was
+  finished on more than one day. Items finished on the day they were added are left out.
+
+Everything in money needs prices on your items; without one, an item only counts as a pack.
+
+### Prices over time
+
+Opens from the statistics screen, and fills itself from every item with a price, in stock or finished:
+
+- **Cost** — what 100 (in your currency) of groceries from your first year costs in later years.
+- **Year on year** — how much prices rose compared with the year before.
+- **Official food inflation** as a second line in both charts, for the country set in Home Assistant.
+  It covers food and non-alcoholic drinks and comes from the [OECD](https://data-explorer.oecd.org/).
+  Some 45 countries are supported; elsewhere only your own line is shown.
+- **Products** — everything bought on more than one day, searchable, sorted by most bought, gone up or
+  gone down. Tap one for its price chart and every price you paid.
+
+Like is compared with like: the same product in about the same pack size, per gram, millilitre or piece.
+A pack that shrinks for the same price therefore counts as dearer. The charts need at least eight
+products bought in more than one year.
 
 ### Notifications
 
@@ -229,8 +273,8 @@ household can each see their own language); server-rendered text (printed labels
 notification, AI prompts) reads Home Assistant's system-configured language, since those aren't tied
 to a specific browser session.
 
-> The 99-recipe shelf-life database itself (product names, storage tips) is Dutch content — a
-> different kind of project than UI translation — and isn't translated by this rule.
+The built-in shelf-life database follows Home Assistant's system language too. In English, some shelf
+lives are shorter than in Dutch, where UK food safety advice is stricter.
 
 ## Installation
 
@@ -279,11 +323,11 @@ Developer Tools → Actions.
 | `fridge_assistant.use_amount` | Use or bin part of a pack; taking the last of it finishes the item. | `id` or `code`, `used` or `left`, optional `unit`, `action`, `finished_date` |
 | `fridge_assistant.remove_item` | Delete an item outright (no history entry). | `id` |
 | `fridge_assistant.complete_item` | Finish an item as eaten or binned — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
-| `fridge_assistant.add_items` | Add a whole delivery at once; nothing is added if any row is invalid. | `items` (list; same fields as `add_item`, plus `count`), optional `order_ref`, `added_date`, `allow_existing_order` |
+| `fridge_assistant.add_items` | Add a whole delivery at once; nothing is added if any row is invalid. | `items` (list; same fields as `add_item`, plus `count`), optional `order_ref`, `added_date`, `finished_date` (already eaten: straight to history), `allow_existing_order` |
 | `fridge_assistant.get_stats` | Return spend, waste and how long food lasts. | optional `days` |
 | `fridge_assistant.list_items` | Return the items in stock, soonest date first. | optional `search`, `location`, `category`, `expiring_within_days` |
 | `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was binned. | optional `limit`, `offset` |
-| `fridge_assistant.get_prices` | Return the price index per year and how the price of each product changed. | optional `search` (adds every price paid) |
+| `fridge_assistant.get_prices` | Return your price index per year, the official food inflation, and how the price of each product changed. | optional `search` (adds every price paid) |
 | `fridge_assistant.eat_portion` | Mark one portion eaten/binned; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |
 | `fridge_assistant.remove_expired` | Clear out everything past its date in one call. | — |
 | `fridge_assistant.estimate` | Ask AI to estimate shelf life for a product name. | `name` |
@@ -329,12 +373,13 @@ URL if yours differs — an add-on installed from the repository gets a hostname
   [Open Food Facts](https://world.openfoodfacts.org/) API (server-side, from Home Assistant Core, not
   your browser) to resolve a product name/photo. This only happens when you scan a barcode that isn't
   one of your own labels. Nothing else about your inventory is sent.
+- **Official inflation figures** are requested from the OECD when someone opens *Prices over time* or calls
+  `get_prices`, at most once a day. Only your country is sent, never your prices or products.
 - The printer add-on communicates only on your local network.
 
 ## Known limitations
 
-- Only Dutch and English exist (see [Language](#language)) — the 99-recipe database's product names
-  and notes stay Dutch regardless of the UI language.
+- Only Dutch and English exist (see [Language](#language)).
 - Live camera barcode scanning requires a secure context (HTTPS); it degrades gracefully to
   photo-capture or manual entry otherwise.
 - The label printer add-on has been tested against DYMO LabelWriter 400/450/550 (99014 labels) and a
@@ -353,6 +398,9 @@ custom_components/fridge_assistant/
 ├── websocket_api.py          # WebSocket API backing the panel (live state, mutations)
 ├── ai.py                       # AI shelf-life estimation (conversation agent / OpenAI)
 ├── products.py                  # retail barcode lookup (Open Food Facts)
+├── amounts.py                     # reads and converts amounts (500g, 6 x 330 ml)
+├── prices.py                      # price history and the price index
+├── inflation.py                   # official food inflation (OECD)
 ├── codes.py                       # item code generation
 ├── label_render.py                  # Pillow-based DYMO label rendering (no HA imports)
 ├── brand_render.py                    # generates the icon/logo artwork in brands/
@@ -361,7 +409,7 @@ custom_components/fridge_assistant/
 │   ├── fridge-assistant-panel.js  # entry: custom element, shell, list, filters
 │   ├── strings.js                 # all nl/en UI strings + label maps
 │   ├── styles.js                  # all CSS (injected into the shadow root)
-│   ├── lib/                       # format helpers + modal/drawer/toast surfaces
+│   ├── lib/                       # format helpers, line chart, modal/drawer/toast surfaces
 │   ├── views/                     # one module per view (inspector, add, scanner, …)
 │   └── vendor/zxing.min.js        # bundled barcode decoder for iOS/Safari
 └── data/
