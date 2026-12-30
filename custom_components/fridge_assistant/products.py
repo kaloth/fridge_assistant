@@ -14,6 +14,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .codes import is_shop_code
 from .const import DEFAULT_CATEGORY, resolve_language
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,4 +95,6 @@ async def async_lookup_barcode(
         "category": _category_from_tags(product.get("categories_tags")),
         "photo": product.get("image_front_small_url") or "",
         "source": "openfoodfacts",
+        # The public name may belong to another shop's product.
+        "guess": is_shop_code(code),
     }

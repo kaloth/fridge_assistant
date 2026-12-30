@@ -37,6 +37,10 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
       </div>
       <button class="icon-btn" id="m-close" aria-label="${panel.t("closeBtn")}"><ha-icon icon="mdi:close"></ha-icon></button>
     </div>
+    ${prefill.guess ? `<div class="suggest" id="f-guess">
+      <div class="s-body"><div class="s-sub">${esc(panel.t("mightBe", prefill.guess.name))}</div></div>
+      <div class="s-actions"><button type="button" class="s-mini" id="f-guess-use">${panel.t("useGuessBtn")}</button></div>
+    </div>` : ""}
     <div class="suggest" id="f-suggest"></div>
     <div class="seg" id="f-loc">
       ${locs.map((l) => { const lm = panel._locMeta(l); return `<button data-loc="${l}" class="${m.location === l ? "on" : ""}">${lm.emoji} ${lm.label}</button>`; }).join("")}
@@ -90,6 +94,10 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
   `, { wide: false });
 
   const q = (s) => h.modal.querySelector(s);
+  if (prefill.guess) q("#f-guess-use").addEventListener("click", () => {
+    h.close();
+    panel._openAddModal(prefill.guess);
+  });
   const nameEl = q("#f-name"), addedEl = q("#f-added"), expEl = q("#f-expiry");
   const emojiEl = q("#m-emoji"), suggestEl = q("#f-suggest"), hintEl = q("#f-hint");
   const lang = panel._lang();

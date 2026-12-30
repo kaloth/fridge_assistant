@@ -5,6 +5,15 @@ import unittest
 from tests.hastubs import fake_hass, load_module
 
 store_mod = load_module("store")
+codes = load_module("codes")
+
+
+class TestShopCodes(unittest.TestCase):
+    def test_own_numbers_are_told_apart(self):
+        for code in ("00389457", "0000000389457", "20012345", "2001234567893", "212345678901"):
+            self.assertTrue(codes.is_shop_code(code), code)
+        for code in ("5000000000017", "50184385", "7394376616501", "036000291452", ""):
+            self.assertFalse(codes.is_shop_code(code), code)
 
 
 class TestItemsForBarcode(unittest.TestCase):

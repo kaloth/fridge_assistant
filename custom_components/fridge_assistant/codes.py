@@ -61,3 +61,19 @@ def generate_code(existing: Iterable[str], code_format: str) -> str:
         code = _random_letters() + _random_digits() + random.choice(_DIGITS)
         if code not in taken:
             return code
+
+
+def is_shop_code(value: str | None) -> bool:
+    """Whether a barcode is a shop's own number rather than a worldwide one.
+
+    Short codes starting with 0 and anything starting with 2 are free for
+    each shop to use, so the same one can be eggs here and cheese elsewhere.
+    """
+    code = "".join(ch for ch in str(value or "") if ch.isdigit())
+    if not code:
+        return False
+    if len(code.lstrip("0")) <= 7:
+        return True
+    if len(code) > 8:
+        code = code.zfill(13)
+    return code[0] == "2" or code[:2] in ("02", "04")

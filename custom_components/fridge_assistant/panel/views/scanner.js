@@ -163,7 +163,7 @@ function pickItem(panel, barcode) {
       const src = (r && (r.known || r.product)) || null;
       if (!src || !src.name || !h.modal.isConnected) return;
       hint = words(`${(r.product && r.product.brand) || ""} ${src.name}`);
-      q("#wi-sub").textContent = panel.t("looksLike", src.name);
+      q("#wi-sub").textContent = panel.t(src.guess ? "mightBe" : "looksLike", src.name);
       render();
     }).catch(() => {});
   });
@@ -386,7 +386,7 @@ export async function onRetailBarcode(panel, code) {
     return;
   }
   const known = !!(res && res.known);
-  panel._openAddModal({
+  const prefill = {
     name: src.name,
     category: src.category || null,
     quantity: src.quantity || "",
@@ -395,7 +395,13 @@ export async function onRetailBarcode(panel, code) {
     kind: src.kind || undefined,
     notes: known ? "" : panel.t("retailBarcodeNote", code),
     barcode: code,
-  });
+  };
+  if (!known && src.guess) {
+    // A shop's own number: offer the public name instead of filling it in.
+    panel._openAddModal({ notes: prefill.notes, barcode: code, guess: prefill });
+    return;
+  }
+  panel._openAddModal(prefill);
   // src.name comes from OpenFoodFacts — remote data must not reach the
   // toast's innerHTML unescaped.
   panel._toast(known ? panel.t("recognizedBefore") : panel.t("productFoundToast", esc(src.name)));
