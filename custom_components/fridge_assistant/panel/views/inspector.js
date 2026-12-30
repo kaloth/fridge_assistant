@@ -3,7 +3,7 @@
  * batch with per-portion eat/toss/print/undo, plus the item details. */
 
 import { STATUS_COLOR } from "../strings.js";
-import { daysLabel, esc, fmtDate, fmtPrice } from "../lib/format.js";
+import { amountLeft, daysLabel, esc, fmtAmount, fmtDate, fmtPrice, smallUnit } from "../lib/format.js";
 import { openSurface } from "../lib/surface.js";
 import { relTime } from "./history.js";
 
@@ -30,6 +30,7 @@ export function openInspector(panel, item, { highlight = null } = {}) {
   panel._inspectorItemId = itemId;
   panel._renderList();
   const close = () => h.close();
+  let using = false, draft = null; // "Used some" open, and where its slider is
 
   const render = () => {
     const i = (panel._state.items || []).find((x) => x.id === itemId);
@@ -68,6 +69,31 @@ export function openInspector(panel, item, { highlight = null } = {}) {
       </div>`;
     };
 
+    const left = amountLeft(i);
+    const amt = (n, unit = i.unit) => esc(fmtAmount(panel, n, unit));
+    // The slider works in whole g/ml/units, from nothing to what is left now.
+    const [su, factor] = smallUnit(i.unit);
+    const max = left == null ? 0 : Math.round(left * factor * 1000) / 1000;
+    const step = su === "units" ? 1 : max >= 1000 ? 50 : max >= 200 ? 10 : max >= 50 ? 5 : 1;
+    if (draft == null || draft > max) draft = max;
+    const amountSec = left == null ? "" : `
+      <div class="po-sec am-sec">
+        <div class="po-head"><span>${panel.t("amountLabel")}</span>
+          <b>${total > 1 ? panel.t("amountPerPortion", amt(left), amt((i.amount_left ?? i.amount) / total))
+            : left < i.amount ? panel.t("amountOfLeft", amt(left), amt(i.amount)) : amt(i.amount)}</b></div>
+        ${left < i.amount ? `<div class="am-bar"><i style="width:${(100 * left / i.amount).toFixed(1)}%"></i></div>` : ""}
+        ${total > 1 ? "" : !using ? `<button class="btn ghost am-open" id="am-open">${panel.t("usedSomeBtn")}</button>` : `
+        <label class="am-label" for="am-range">${panel.t("leftNowLabel")}</label>
+        <div class="am-row">
+          <input type="range" id="am-range" min="0" max="${max}" step="any" value="${draft}">
+          <span class="am-num"><input type="number" id="am-num" inputmode="decimal" min="0" max="${max}" step="any" value="${draft}" aria-label="${panel.t("leftNowLabel")}"><i>${esc(panel.t("unitNames")[su])}</i></span>
+        </div>
+        <div class="modal-actions am-actions">
+          <button class="btn good" id="am-eat" disabled></button>
+          <button class="btn tossed" id="am-bin" disabled></button>
+        </div>`}
+      </div>`;
+
     h.modal.innerHTML = `
       <div class="detail-head" style="--c:${col}">
         <div class="d-emoji">${i.emoji || "🍽️"}</div>
@@ -75,6 +101,7 @@ export function openInspector(panel, item, { highlight = null } = {}) {
         <button class="icon-btn" id="d-close" aria-label="${panel.t("closeBtn")}"><ha-icon icon="mdi:close"></ha-icon></button>
       </div>
       <div class="d-status" style="--c:${col}">${daysLabel(i.days_left, lang)}${i.expiry_date ? " · " + fmtDate(i.expiry_date, lang) : ""}</div>
+      ${amountSec}
       <div class="po-sec">
         <div class="po-head">
           <span>${panel.t("portionsLabel")}</span>
@@ -114,6 +141,56 @@ export function openInspector(panel, item, { highlight = null } = {}) {
     q("#d-edit").addEventListener("click", () => { close(); panel._openAddModal({}, i); });
     q("#d-eaten").addEventListener("click", () => completeItem(panel, i, "eaten", close));
     q("#d-tossed").addEventListener("click", () => completeItem(panel, i, "tossed", close));
+
+    const openBtn = q("#am-open");
+    if (openBtn) openBtn.addEventListener("click", () => { using = true; draft = max; render(); });
+    const range = q("#am-range"), num = q("#am-num");
+    if (range) {
+      const show = () => {
+        const used = Math.round((max - draft) * 1000) / 1000;
+        const back = su === i.unit ? [used, su] : used >= 1000 ? [used / 1000, i.unit] : [used, su];
+        for (const [id, key] of [["#am-eat", "ateAmountBtn"], ["#am-bin", "binAmountBtn"]]) {
+          q(id).disabled = !(used > 0);
+          q(id).textContent = panel.t(key, fmtAmount(panel, ...back));
+        }
+      };
+      range.addEventListener("input", () => {
+        const v = Number(range.value);
+        // Snap to round numbers, but always let it reach the very end.
+        draft = v >= max - step / 2 ? max : Math.min(max, Math.round(v / step) * step);
+        num.value = draft;
+        show();
+      });
+      num.addEventListener("input", () => {
+        const v = Number(num.value);
+        draft = num.value === "" || !Number.isFinite(v) ? max : Math.max(0, Math.min(max, v));
+        range.value = draft;
+        show();
+      });
+      const apply = async (action) => {
+        q("#am-eat").disabled = q("#am-bin").disabled = true;
+        try {
+          const res = await panel._call("use_amount", { item_id: itemId, left: draft, unit: su, action });
+          const ev = res.event, eaten = action === "eaten";
+          const undo = { actionLabel: panel.t("undoLabel"), onAction: () => panel._call("restore_item", { event_id: ev.id }).catch(() => {}) };
+          if (res.completed) {
+            close();
+            panel._toast(panel.t("completedToast", eaten ? "🍽️" : "🗑️", esc(i.name), eaten), undo);
+            return;
+          }
+          panel._toast(panel.t(eaten ? "ateAmountToast" : "binAmountToast", esc(i.name),
+            amt(ev.amount), amt(res.amount_left)), undo);
+          using = false; draft = null;
+          render();
+        } catch (e) {
+          show();
+          panel._toast(panel.t("errorPrefix") + (e.message || e), { type: "bad" });
+        }
+      };
+      q("#am-eat").addEventListener("click", () => apply("eaten"));
+      q("#am-bin").addEventListener("click", () => apply("tossed"));
+      show();
+    }
 
     const stepTo = async (t) => {
       try {

@@ -53,6 +53,20 @@ add_item:
     barcode:
       selector:
         text:
+    amount:
+      example: 500
+      selector:
+        text:
+    unit:
+      selector:
+        select:
+          options:
+            - g
+            - kg
+            - ml
+            - l
+            - units
+          translation_key: unit
     estimate_expiry:
       default: true
       selector:
@@ -212,3 +226,49 @@ get_stats:
           min: 1
           max: 3650
           mode: box
+
+use_amount:
+  fields:
+    id:
+      selector:
+        text:
+    code:
+      example: AB12
+      selector:
+        text:
+    used:
+      example: 200
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+          mode: box
+    left:
+      example: 300
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+          mode: box
+    unit:
+      selector:
+        select:
+          options:
+            - g
+            - kg
+            - ml
+            - l
+            - units
+          translation_key: unit
+    action:
+      selector:
+        select:
+          options:
+            - eaten
+            - tossed
+          translation_key: complete_action
+    finished_date:
+      selector:
+        date:

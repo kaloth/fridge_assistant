@@ -20,6 +20,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .ai import AIEstimateError, async_estimate
+from .amounts import UNITS
 from .codes import split_portion_code
 from .const import (
     ACTION_EATEN,
@@ -94,6 +95,7 @@ SERVICE_LIST_ITEMS = "list_items"
 SERVICE_GET_HISTORY = "get_history"
 SERVICE_ADD_ITEMS = "add_items"
 SERVICE_GET_STATS = "get_stats"
+SERVICE_USE_AMOUNT = "use_amount"
 
 _ALL_SERVICES = [
     SERVICE_ADD_ITEM,
@@ -111,6 +113,7 @@ _ALL_SERVICES = [
     SERVICE_GET_HISTORY,
     SERVICE_ADD_ITEMS,
     SERVICE_GET_STATS,
+    SERVICE_USE_AMOUNT,
 ]
 
 _SAMPLE_ITEM = {
@@ -177,9 +180,29 @@ _ADD_ITEM_FIELDS = {
     vol.Optional("price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
     vol.Optional("order_ref"): cv.string,
     vol.Optional("date_type"): vol.In(DATE_TYPES),
+    # A number with its unit, or text such as "500g". Left out, it is read
+    # from the quantity or name.
+    vol.Optional("amount"): vol.Any(vol.Coerce(float), cv.string),
+    vol.Optional("unit"): vol.In(UNITS),
     vol.Optional("estimate_expiry", default=True): cv.boolean,
 }
 ADD_ITEM_SCHEMA = vol.Schema(_ADD_ITEM_FIELDS)
+
+USE_AMOUNT_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Exclusive("id", "item"): cv.string,
+            vol.Exclusive("code", "item"): cv.string,
+            vol.Exclusive("used", "how"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Exclusive("left", "how"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Optional("unit"): vol.In(UNITS),
+            vol.Optional("action", default=ACTION_EATEN): vol.In(HISTORY_ACTIONS),
+            vol.Optional("finished_date"): _past_date,
+        }
+    ),
+    cv.has_at_least_one_key("id", "code"),
+    cv.has_at_least_one_key("used", "left"),
+)
 
 # A delivery: rows are checked together, so one bad row adds nothing at all.
 ADD_ITEMS_SCHEMA = vol.Schema(
@@ -346,6 +369,24 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if result == "item_not_found":
                 raise HomeAssistantError(shared_text(hass, "item_not_found", id=item_id))
             raise HomeAssistantError(shared_text(hass, result, n=portion))
+        return result
+
+    async def handle_use_amount(call: ServiceCall) -> ServiceResponse:
+        runtime = _get_runtime(hass)
+        data = dict(call.data)
+        code = data.pop("code", None)
+        item_id = data.pop("id", None)
+        if item_id is None:
+            base, _portion = split_portion_code(code)
+            item_id = next(
+                (i["id"] for i in runtime.store.items.values()
+                 if (i.get("code") or "").upper() == base),
+                None,
+            )
+        by, by_name = await runtime.async_user_attrs(call.context.user_id)
+        result = await runtime.async_use_amount(item_id, by=by, by_name=by_name, **data)
+        if isinstance(result, str):
+            raise HomeAssistantError(shared_text(hass, result, id=item_id or code))
         return result
 
     async def handle_remove_expired(call: ServiceCall) -> ServiceResponse:
@@ -553,6 +594,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_EAT_PORTION, handle_eat_portion,
         schema=EAT_PORTION_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_USE_AMOUNT, handle_use_amount,
+        schema=USE_AMOUNT_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN, SERVICE_REMOVE_EXPIRED, handle_remove_expired,

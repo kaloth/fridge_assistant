@@ -1,7 +1,7 @@
 /* Paged history (newest first) + restore. Drawer on desktop. */
 
 import { MONTHS } from "../strings.js";
-import { esc, fmtPrice } from "../lib/format.js";
+import { esc, fmtAmount, fmtPrice } from "../lib/format.js";
 import { openSurface } from "../lib/surface.js";
 
 export function relTime(panel, ts) {
@@ -30,7 +30,9 @@ export function historyRow(panel, e) {
   const eaten = e.action === "eaten" || e.action === "portion_eaten";
   const code = it.code ? (isPortion && e.portion ? `${it.code}-${e.portion}` : it.code) : "";
   const act = `<span class="hi-act ${eaten ? "eaten" : "tossed"}">${eaten ? panel.t("eatenBtn") : panel.t("tossedBtn")}</span>`;
-  const portionTag = isPortion
+  const portionTag = isPortion && e.amount
+    ? ` · ${esc(fmtAmount(panel, e.amount, e.unit))}`
+    : isPortion
     ? ` · ${esc(panel.t("histPortionLabel", e.portion, e.portions_total))}`
     : "";
   const cost = e.wasted_cost ? ` · ${esc(fmtPrice(panel, e.wasted_cost))}` : "";

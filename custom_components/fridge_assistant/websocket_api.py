@@ -16,6 +16,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from .ai import AIEstimateError, async_estimate
+from .amounts import UNITS, default_unit, parse_amount
 from .const import (
     ACTION_EATEN,
     CATEGORIES,
@@ -85,6 +86,9 @@ _ITEM_FIELDS = {
     ),
     vol.Optional("order_ref"): _OPT_STR,
     vol.Optional("date_type"): vol.Any(None, vol.In(DATE_TYPES)),
+    vol.Optional("amount"): vol.Any(None, vol.Coerce(float), str),
+    vol.Optional("unit"): _OPT_STR,
+    vol.Optional("amount_left"): vol.Any(None, vol.Coerce(float)),
 }
 ITEM_SCHEMA = vol.Schema(_ITEM_FIELDS, extra=vol.REMOVE_EXTRA)
 CHANGES_SCHEMA = vol.Schema(
@@ -126,6 +130,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_unhide_template)
     websocket_api.async_register_command(hass, ws_complete_item)
     websocket_api.async_register_command(hass, ws_consume_portion)
+    websocket_api.async_register_command(hass, ws_use_amount)
     websocket_api.async_register_command(hass, ws_set_portions)
     websocket_api.async_register_command(hass, ws_restore_item)
     websocket_api.async_register_command(hass, ws_delete_history_event)
@@ -491,6 +496,39 @@ async def ws_history(hass, connection, msg) -> None:
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/use_amount",
+        vol.Required("item_id"): str,
+        vol.Required("left"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+        vol.Optional("unit"): vol.In(UNITS),
+        vol.Optional("action"): vol.In(HISTORY_ACTIONS),
+    }
+)
+@websocket_api.async_response
+async def ws_use_amount(hass, connection, msg) -> None:
+    """Record that part of a pack was eaten or tossed, by what is left."""
+    runtime = _runtime_or_error(hass, connection, msg)
+    if runtime is None:
+        return
+    by, by_name = _user_attrs(connection)
+    result = await runtime.async_use_amount(
+        msg["item_id"],
+        left=msg["left"],
+        unit=msg.get("unit"),
+        action=msg.get("action", ACTION_EATEN),
+        by=by,
+        by_name=by_name,
+    )
+    if isinstance(result, str):
+        code = "not_found" if result == "item_not_found" else result
+        connection.send_error(
+            msg["id"], code, shared_text(hass, result, id=msg["item_id"])
+        )
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/stats",
         vol.Optional("days"): vol.Any(None, vol.All(int, vol.Range(min=1))),
     }
@@ -591,7 +629,19 @@ async def ws_match_template(hass, connection, msg) -> None:
                 "expiry_date": (base + timedelta(days=days)).isoformat(),
                 "source": "template",
             }
-    connection.send_result(msg["id"], {"template": tpl, "suggestion": suggestion})
+    # What the name says ("Milk 2L"), plus the unit that suits this food.
+    found = parse_amount(msg["query"])
+    connection.send_result(
+        msg["id"],
+        {
+            "template": tpl,
+            "suggestion": suggestion,
+            "amount": found[0] if found else None,
+            "unit": found[1]
+            if found
+            else default_unit((tpl or {}).get("category"), msg["query"]),
+        },
+    )
 
 
 @websocket_api.websocket_command(

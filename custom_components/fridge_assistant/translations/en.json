@@ -78,6 +78,15 @@
         "use_by": "Use by",
         "best_before": "Best before"
       }
+    },
+    "unit": {
+      "options": {
+        "g": "g",
+        "kg": "kg",
+        "ml": "ml",
+        "l": "litres",
+        "units": "units"
+      }
     }
   },
   "services": {
@@ -131,6 +140,14 @@
         "estimate_expiry": {
           "name": "Estimate date",
           "description": "Guess a date when none is given. Turn off for food with no date on the pack."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much is in the pack, e.g. 500 or 500g. Left out, it is read from the name."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "Unit of the amount."
         }
       }
     },
@@ -300,6 +317,40 @@
         "days": {
           "name": "Days",
           "description": "Only food added in this many days. Empty = everything."
+        }
+      }
+    },
+    "use_amount": {
+      "name": "Use amount",
+      "description": "Use or bin part of a pack. Taking the last of it finishes the item.",
+      "fields": {
+        "id": {
+          "name": "Item ID",
+          "description": "Internal id of the item."
+        },
+        "code": {
+          "name": "Code",
+          "description": "The item's code, instead of its id."
+        },
+        "used": {
+          "name": "Used",
+          "description": "How much was used."
+        },
+        "left": {
+          "name": "Left",
+          "description": "How much is left now, instead of how much was used."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "Unit of the number above. Defaults to the item's own unit."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Whether it was eaten or tossed."
+        },
+        "finished_date": {
+          "name": "Used on",
+          "description": "ISO date (YYYY-MM-DD) if it was an earlier day. Defaults to now."
         }
       }
     }

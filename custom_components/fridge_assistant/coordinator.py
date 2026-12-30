@@ -248,6 +248,16 @@ class FridgeRuntime:
             self._fire_completed(event)
         return result
 
+    async def async_use_amount(self, item_id: str, **kwargs: Any) -> dict[str, Any] | str:
+        """Use part of a pack; returns the store result or its error key."""
+        result = self.store.use_amount(item_id, **kwargs)
+        if isinstance(result, str):
+            return result
+        await self.async_changed()
+        if result["completed"]:
+            self._fire_completed(result["event"])
+        return result
+
     async def async_set_portions(
         self,
         item_id: str,

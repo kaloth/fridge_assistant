@@ -1,6 +1,6 @@
 /* Add/edit modal + AI shelf-life estimate. */
 
-import { addDays, daysBetween, daysLabel, debounce, esc, todayISO } from "../lib/format.js";
+import { addDays, daysBetween, daysLabel, debounce, esc, parseAmount, todayISO, UNITS } from "../lib/format.js";
 
 export function openAddModal(panel, prefill = {}, editItem = null) {
   const isEdit = !!editItem;
@@ -19,6 +19,11 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
   };
   const locs = panel._state.locations;
   const kinds = panel._state.kinds || { ingredient: {}, dish: {} };
+  // A scanned product's "500 g" is an amount; anything else stays a note.
+  const scanned = isEdit ? null : parseAmount(prefill.quantity);
+  if (scanned) prefill = { ...prefill, quantity: "" };
+  const amount0 = isEdit ? (editItem.amount ? { amount: editItem.amount, unit: editItem.unit } : null) : scanned;
+  m.amountManual = isEdit || !!scanned;
   const nameVal = editItem ? editItem.name : (prefill.name || "");
 
   const h = panel._openModal(`
@@ -35,6 +40,12 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
     </div>
     <div class="seg" id="f-kind">
       ${Object.keys(kinds).map((k) => { const km = panel._kindMeta(k); return `<button type="button" data-kind="${k}" class="${m.kind === k ? "on" : ""}">${km.emoji || ""} ${km.short}</button>`; }).join("")}
+    </div>
+    <div class="grid2">
+      <label class="field"><span>${panel.t("amountLabel")}</span><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="${panel.t("amountPlaceholder")}" value="${esc(amount0?.amount ?? "")}"></label>
+      <label class="field"><span>&nbsp;</span><div class="select-wrap"><select id="f-unit" aria-label="${panel.t("amountLabel")}">
+        ${UNITS.map((u) => `<option value="${u}" ${(amount0?.unit || "g") === u ? "selected" : ""}>${panel.t("unitNames")[u]}</option>`).join("")}
+      </select></div></label>
     </div>
     ${!isEdit ? `<label class="field"><span>${panel.t("portionsLabel")}</span>
       <div class="pstep-row">
@@ -97,6 +108,30 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
   panel._wireDateField(addedEl, panel.t("datePickPlaceholder"), lang);
   panel._wireDateField(expEl, panel.t("dateOptionalPlaceholder"), lang);
 
+  // Amount: follow the name ("Milk 2L") and suit the unit to the food, until
+  // the user fills it in themselves.
+  const amountEl = q("#f-amount"), unitEl = q("#f-unit");
+  const suggestAmount = (res) => {
+    if (m.amountManual) return;
+    amountEl.value = res.amount ?? "";
+    if (!m.unitManual || res.amount) unitEl.value = res.unit;
+  };
+  amountEl.addEventListener("input", () => {
+    m.amountManual = !!amountEl.value.trim();
+    const typed = parseAmount(amountEl.value); // "500g" typed in one go
+    if (typed) unitEl.value = typed.unit;
+  });
+  unitEl.addEventListener("change", () => { m.unitManual = true; });
+  const readAmount = () => {
+    const text = amountEl.value.trim();
+    if (!text) return { amount: null, unit: null };
+    const typed = parseAmount(text);
+    // The dropdown wins when it was changed after typing "500g".
+    if (typed) return typed.unit === unitEl.value ? typed : { ...typed, unit: unitEl.value };
+    const n = Number(text.replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? { amount: n, unit: unitEl.value } : null;
+  };
+
   const applySuggestion = (expiryDate, source) => {
     if (!m.expiryManual && expiryDate) { expEl.value = expiryDate; m.expiry = expiryDate; }
     m.expirySource = source;
@@ -138,6 +173,7 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
     // Out-of-order responses: an older, slower reply must never overwrite
     // the match for what's in the field NOW ("kip" landing after "kipfilet").
     if (nameEl.value.trim() !== query) return;
+    suggestAmount(res);
     if (res.template) {
       const t = res.template;
       m.template_id = t.id; m.category = t.category; setEmoji(t.emoji || "🍽️");
@@ -244,6 +280,10 @@ export function openAddModal(panel, prefill = {}, editItem = null) {
     };
     if (!isEdit) payload.portions = m.portions;
     if (!payload.contents) { nameEl.focus(); return; }
+    // Never read yet (added within a second of typing): the backend reads the name.
+    const amount = readAmount();
+    if (!amount) { amountEl.focus(); return; }
+    if (amount.amount || isEdit || lastMatched === nameEl.value.trim()) Object.assign(payload, amount);
     q("#f-submit").disabled = true;
     try {
       if (isEdit) {

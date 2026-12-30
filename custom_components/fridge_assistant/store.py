@@ -15,6 +15,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .amounts import (
+    clean_amount,
+    clean_unit,
+    convert,
+    default_unit,
+    parse_amount,
+    resolve_amount,
+)
 from .codes import generate_code
 from .const import (
     ACTION_EATEN,
@@ -152,6 +160,24 @@ def _event_time(event: dict[str, Any]) -> float:
         return 0.0
 
 
+def left_share(item: dict[str, Any]) -> float:
+    """How much of the pack's amount is still there, 0..1 (1 = untouched)."""
+    amount, left = item.get("amount"), item.get("amount_left")
+    if not amount or left is None:
+        return 1.0
+    return max(0.0, min(1.0, left / amount))
+
+
+def amount_now(item: dict[str, Any]) -> float | None:
+    """The amount left, counting used amounts and finished portions."""
+    amount = item.get("amount")
+    if not amount:
+        return None
+    portions = item.get("portions") or default_portions()
+    still = sum(1 for p in portions if p.get("status") == "open") / len(portions)
+    return round(amount * left_share(item) * still, 3)
+
+
 def wasted_cost(event: dict[str, Any]) -> float | None:
     """What the food tossed in one history event cost, or None if unpriced.
 
@@ -164,6 +190,12 @@ def wasted_cost(event: dict[str, Any]) -> float | None:
         return None
     portions = item.get("portions") or default_portions()
     action = event.get("action")
+    if event.get("amount") is not None and action in PORTION_ACTIONS:
+        # Part of a pack was used or tossed; the pack itself stayed.
+        whole = item.get("amount")
+        if action != ACTION_PORTION_TOSSED or not whole:
+            return 0.0
+        return round(price * min(1.0, event["amount"] / whole), 2)
     if action == ACTION_PORTION_TOSSED:
         tossed = 1
     elif action in HISTORY_ACTIONS and event.get("portion") is not None:
@@ -177,7 +209,7 @@ def wasted_cost(event: dict[str, Any]) -> float | None:
         tossed = sum(1 for p in portions if p.get("status") == "open")
     else:
         tossed = 0
-    return round(price * tossed / len(portions), 2)
+    return round(price * left_share(item) * tossed / len(portions), 2)
 
 
 def template_kind(tpl: dict[str, Any]) -> str:
@@ -291,6 +323,14 @@ class FridgeStore:
             }
             self.hidden = set(data.get("hidden", []))
             self.history = list(data.get("history", []))[:MAX_HISTORY]
+            for item in self.items.values():
+                if "amount" not in item:
+                    # From before amounts existed: read it from "Carrots 1kg".
+                    self._set_amount(
+                        item,
+                        parse_amount(item.get("quantity"))
+                        or parse_amount(item.get("name")),
+                    )
         self._seed = await self.hass.async_add_executor_job(self._read_seed)
         _LOGGER.debug(
             "Fridge Assistant loaded: %s items, %s user templates, %s seed templates",
@@ -298,6 +338,11 @@ class FridgeStore:
             len(self.user_templates),
             len(self._seed),
         )
+
+    @staticmethod
+    def _set_amount(item: dict[str, Any], found: tuple[float, str] | None) -> None:
+        item["amount"], item["unit"] = found or (None, None)
+        item["amount_left"] = None
 
     def _read_seed(self) -> dict[str, dict[str, Any]]:
         try:
@@ -601,6 +646,13 @@ class FridgeStore:
             "updated_at": now.isoformat(),
         }
         self._decorate_from_template(item, template)
+        # Left out: read it from the quantity or name. Sent empty: no amount.
+        if "amount" in data:
+            unit = default_unit(item.get("category"), item["name"])
+            found = resolve_amount(data["amount"], data.get("unit"), unit)
+        else:
+            found = parse_amount(data.get("quantity")) or parse_amount(item["name"])
+        self._set_amount(item, found)
         # An explicit kind from the user wins; otherwise derive it.
         kind = canonical_kind(data.get("kind"))
         if kind not in (KIND_INGREDIENT, KIND_DISH):
@@ -664,8 +716,33 @@ class FridgeStore:
             if key == "date_type" and value is not None and value not in DATE_TYPES:
                 continue
             item[key] = value
+        self._update_amount(item, changes)
         item["updated_at"] = dt_util.now().isoformat()
         return item
+
+    def _update_amount(self, item: dict[str, Any], changes: dict[str, Any]) -> None:
+        """Change the amount, its unit or what is left, keeping them consistent."""
+        if "amount" in changes or "unit" in changes:
+            raw = changes.get("amount", item.get("amount"))
+            if raw is None:
+                self._set_amount(item, None)
+            else:
+                old_unit = item.get("unit")
+                fallback = old_unit or default_unit(item.get("category"), item["name"])
+                found = resolve_amount(raw, changes.get("unit"), fallback)
+                if found:  # a bad value leaves the stored amount alone
+                    left = item.get("amount_left")
+                    if left is not None:
+                        left = convert(left, old_unit or found[1], found[1])
+                    self._set_amount(item, found)
+                    if left is not None and left < found[0]:
+                        item["amount_left"] = left
+        if "amount_left" in changes and item.get("amount"):
+            left = clean_amount(changes["amount_left"])
+            if changes["amount_left"] is None or (left and left >= item["amount"]):
+                item["amount_left"] = None
+            elif left:
+                item["amount_left"] = left
 
     def remove_item(self, item_id: str) -> dict[str, Any] | None:
         return self.items.pop(item_id, None)
@@ -881,6 +958,68 @@ class FridgeStore:
             "item": item,
         }
 
+    def use_amount(
+        self,
+        item_id: str,
+        *,
+        used: float | None = None,
+        left: float | None = None,
+        unit: str | None = None,
+        action: str = ACTION_EATEN,
+        by: str | None = None,
+        by_name: str | None = None,
+        finished_date: str | None = None,
+    ) -> dict[str, Any] | str:
+        """Use or toss part of a pack, given what was used or what is left.
+
+        Taking the last of it finishes the item. Returns a result dict, or an
+        error key ('item_not_found' / 'no_amount' / 'has_portions' /
+        'bad_amount') for the caller to localise.
+        """
+        item = self.items.get(item_id)
+        if item is None:
+            return "item_not_found"
+        if not item.get("amount"):
+            return "no_amount"
+        if len(self._portions(item)) > 1:
+            return "has_portions"
+        if action not in HISTORY_ACTIONS:
+            action = ACTION_EATEN
+        own = item["unit"]
+        now = item["amount_left"] if item.get("amount_left") is not None else item["amount"]
+        given = used if used is not None else left
+        if given is None or given < 0:
+            return "bad_amount"
+        given = convert(given, clean_unit(unit) or own, own)
+        if given is None:
+            return "bad_amount"
+        rest = round(now - given, 3) if used is not None else given
+        taken = round(now - rest, 3)
+        if taken <= 0 or rest < 0:
+            return "bad_amount"
+        if rest == 0:
+            event = self.complete_item(
+                item_id, action, by, by_name, finished_date=finished_date
+            )
+            return {"event": event, "completed": True, "item": None, "amount_left": 0}
+        item["amount_left"] = rest
+        item["updated_at"] = dt_util.now().isoformat()
+        event = {
+            "id": uuid.uuid4().hex,
+            "ts": finished_ts(finished_date),
+            "action": ACTION_PORTION_EATEN
+            if action == ACTION_EATEN
+            else ACTION_PORTION_TOSSED,
+            "by": by,
+            "by_name": by_name,
+            "amount": taken,
+            "unit": own,
+            "item_id": item["id"],
+            "item": {**item, "portions": [dict(p) for p in item["portions"]]},
+        }
+        self._log_event(event)
+        return {"event": event, "completed": False, "item": item, "amount_left": rest}
+
     @staticmethod
     def _reopen_portion(item: dict[str, Any], portion: int | None) -> None:
         if portion is None:
@@ -905,6 +1044,11 @@ class FridgeStore:
                 if item is None:
                     return None
                 self._reopen_portion(item, ev.get("portion"))
+                if ev.get("amount") is not None and item.get("amount"):
+                    back = convert(ev["amount"], ev.get("unit"), item["unit"])
+                    if back and item.get("amount_left") is not None:
+                        total = round(item["amount_left"] + back, 3)
+                        item["amount_left"] = total if total < item["amount"] else None
                 item["updated_at"] = dt_util.now().isoformat()
                 del self.history[i]
                 return item
@@ -975,6 +1119,7 @@ class FridgeStore:
                 continue
             portions = item.get("portions") or default_portions()
             row = {k: v for k, v in item.items() if k not in ("photo", "portions")}
+            row["amount_left"] = amount_now(item)
             row["days_left"] = days_left
             row["portions_total"] = len(portions)
             row["portions_left"] = sum(
@@ -1017,7 +1162,9 @@ class FridgeStore:
         ]
 
         def use_first(item: dict[str, Any]) -> tuple:
-            started = any(p.get("status") != "open" for p in item.get("portions") or [])
+            started = item.get("amount_left") is not None or any(
+                p.get("status") != "open" for p in item.get("portions") or []
+            )
             return (
                 item.get("expiry_date") or "9999",
                 not started,
@@ -1119,7 +1266,8 @@ class FridgeStore:
         for item in self.items.values():
             portions = item.get("portions") or default_portions()
             left = sum(1 for p in portions if p.get("status") == "open")
-            stock_value += (clean_price(item.get("price")) or 0.0) * left / len(portions)
+            price = (clean_price(item.get("price")) or 0.0) * left_share(item)
+            stock_value += price * left / len(portions)
 
         def tidy(row: dict[str, Any]) -> dict[str, Any]:
             return {k: round(v, 2) if isinstance(v, float) else v for k, v in row.items()}

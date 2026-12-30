@@ -274,6 +274,7 @@ Developer Tools → Actions.
 |---|---|---|
 | `fridge_assistant.add_item` | Add an item. Expiry is estimated automatically from contents + location if not given. | `name`, `contents`, `location`, `added_date`, `expiry_date`, `quantity`, `portions` |
 | `fridge_assistant.update_item` | Update fields on an existing item. | `id`, *(any item field)* |
+| `fridge_assistant.use_amount` | Use or bin part of a pack; taking the last of it finishes the item. | `id` or `code`, `used` or `left`, optional `unit`, `action`, `finished_date` |
 | `fridge_assistant.remove_item` | Delete an item outright (no history entry). | `id` |
 | `fridge_assistant.complete_item` | Finish an item as eaten or tossed — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
 | `fridge_assistant.add_items` | Add a whole delivery at once; nothing is added if any row is invalid. | `items` (list; same fields as `add_item`, plus `count`), optional `order_ref`, `added_date`, `allow_existing_order` |

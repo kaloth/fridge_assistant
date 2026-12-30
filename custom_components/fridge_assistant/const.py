@@ -270,6 +270,9 @@ _SHARED_STRINGS: dict[str, dict[str, str]] = {
         "portion_not_found": "Portie {n} bestaat niet (meer).",
         "portion_consumed": "Portie {n} is al opgegeten of weggegooid.",
         "no_open_portions": "Geen open porties meer.",
+        "no_amount": "Dit item heeft geen hoeveelheid.",
+        "has_portions": "Dit item is in porties verdeeld; gebruik de porties.",
+        "bad_amount": "Die hoeveelheid klopt niet met wat er nog is.",
     },
     "en": {
         "not_configured": "Fridge Assistant is not configured (anymore).",
@@ -279,6 +282,9 @@ _SHARED_STRINGS: dict[str, dict[str, str]] = {
         "portion_not_found": "Portion {n} does not exist (anymore).",
         "portion_consumed": "Portion {n} was already eaten or tossed.",
         "no_open_portions": "No open portions left.",
+        "no_amount": "This item has no amount.",
+        "has_portions": "This item is split into portions; use those instead.",
+        "bad_amount": "That amount doesn't fit what is left.",
     },
 }
 

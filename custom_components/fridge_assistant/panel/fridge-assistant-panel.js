@@ -12,7 +12,7 @@
 
 import { CATEGORY_LABELS, KIND_LABELS, LOCATION_LABELS, STATUS_COLOR, STRINGS } from "./strings.js";
 import { STYLES } from "./styles.js";
-import { daysLabel, esc, fmtDate } from "./lib/format.js";
+import { daysLabel, esc, fmtDate, amountLeft, fmtAmount } from "./lib/format.js";
 import { openModal, syncHistory, toast, wireDateField } from "./lib/surface.js";
 import { aiEstimate, openAddModal } from "./views/add-item.js";
 import { completeItem, openInspector } from "./views/inspector.js";
@@ -433,6 +433,13 @@ class FridgeAssistantPanel extends HTMLElement {
     const pbadge = total > 1
       ? `<span class="cs-sep">·</span><span class="pbadge" title="${esc(this.t("pbadgeTitle", open, total))}">${open}/${total}</span>`
       : "";
+    // Names mostly carry the pack size already, so only show what is left of
+    // a started pack, or the amount when the name says nothing.
+    const left = amountLeft(i);
+    const amount = left == null || total > 1 ? "" : left < i.amount
+      ? this.t("amountLeftShort", fmtAmount(this, left, i.unit))
+      : /\d/.test(i.name) ? "" : fmtAmount(this, i.amount, i.unit);
+    const abadge = amount ? `<span class="cs-sep">·</span><span class="cs-amt">${esc(amount)}</span>` : "";
     const selected = this._inspectorItemId === i.id ? " selected" : "";
     // Sticker codes and the print button are only useful with a label printer.
     const printing = !!this._state.options.printer_enabled;
@@ -443,7 +450,7 @@ class FridgeAssistantPanel extends HTMLElement {
         <div class="card-sub">
           <span class="cs-fix">${lm.emoji || ""} ${esc(locShort)}</span>
           <span class="cs-when" style="--c:${STATUS_COLOR[i.status]}"><span class="cs-sep">·</span> <b>${daysLabel(i.days_left, lang)}</b></span>
-          ${printing ? `<span class="cs-sep">·</span><span class="code">${esc(i.code)}</span>` : ""}${pbadge}
+          ${printing ? `<span class="cs-sep">·</span><span class="code">${esc(i.code)}</span>` : ""}${pbadge}${abadge}
           ${contents ? `<span class="cs-sep">·</span><span class="cs-more">${esc(contents)}</span>` : ""}
         </div>
       </div>

@@ -25,6 +25,8 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .amounts import format_amount
+
 FONT_DIR = os.path.join(os.path.dirname(__file__), "data", "fonts")
 
 # --- reference geometry (99014) -------------------------------------------
@@ -436,6 +438,8 @@ def render_label(item: dict[str, Any], ctx: dict[str, Any] | None = None) -> Ima
     # 6) Contents (only as much as fits above the footer) --------------------
     contents = str(item.get("contents") or "").strip()
     quantity = str(item.get("quantity") or "").strip()
+    if not quantity and item.get("amount") and item.get("unit"):
+        quantity = format_amount(item["amount"], item["unit"], lang)
     # Reserve a taller footer band when there's a quantity to show.
     footer_top = H - (S(132) if quantity else S(70))
     if contents:

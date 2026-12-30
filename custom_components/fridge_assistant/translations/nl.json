@@ -78,6 +78,15 @@
         "use_by": "Te gebruiken tot",
         "best_before": "Ten minste houdbaar tot"
       }
+    },
+    "unit": {
+      "options": {
+        "g": "g",
+        "kg": "kg",
+        "ml": "ml",
+        "l": "liter",
+        "units": "stuks"
+      }
     }
   },
   "services": {
@@ -131,6 +140,14 @@
         "estimate_expiry": {
           "name": "Datum schatten",
           "description": "Schat een datum als er geen is ingevuld. Zet uit voor producten zonder datum."
+        },
+        "amount": {
+          "name": "Inhoud",
+          "description": "Hoeveel erin zit, bv. 500 of 500g. Leeg = uit de naam gelezen."
+        },
+        "unit": {
+          "name": "Eenheid",
+          "description": "Eenheid van de inhoud."
         }
       }
     },
@@ -300,6 +317,40 @@
         "days": {
           "name": "Dagen",
           "description": "Alleen eten dat in dit aantal dagen is toegevoegd. Leeg = alles."
+        }
+      }
+    },
+    "use_amount": {
+      "name": "Deel gebruiken",
+      "description": "Gebruik een deel van een verpakking of gooi het weg. Het laatste deel rondt het item af.",
+      "fields": {
+        "id": {
+          "name": "Item-ID",
+          "description": "Interne id van het item."
+        },
+        "code": {
+          "name": "Code",
+          "description": "De code van het item, in plaats van de id."
+        },
+        "used": {
+          "name": "Gebruikt",
+          "description": "Hoeveel is gebruikt."
+        },
+        "left": {
+          "name": "Over",
+          "description": "Hoeveel er nu over is, in plaats van wat is gebruikt."
+        },
+        "unit": {
+          "name": "Eenheid",
+          "description": "Eenheid van het getal hierboven. Standaard die van het item."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "Opgegeten of weggegooid."
+        },
+        "finished_date": {
+          "name": "Gebruikt op",
+          "description": "ISO-datum (YYYY-MM-DD) als dit eerder was. Standaard nu."
         }
       }
     }
