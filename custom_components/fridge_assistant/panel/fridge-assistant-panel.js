@@ -19,6 +19,7 @@ import { completeItem, openInspector } from "./views/inspector.js";
 import { aiNewTemplate, openTemplateEditor, openTemplatePicker, openTemplatesManager } from "./views/templates.js";
 import { eatScanned, onRetailBarcode, onScan, openScanner } from "./views/scanner.js";
 import { historyRow, openHistory, relTime } from "./views/history.js";
+import { openStats } from "./views/stats.js";
 import { openCleanModal } from "./views/cleanup.js";
 import { printSticker } from "./views/print.js";
 
@@ -175,6 +176,7 @@ class FridgeAssistantPanel extends HTMLElement {
   _openCleanModal() { return openCleanModal(this); }
   _relTime(ts) { return relTime(this, ts); }
   _historyRow(e) { return historyRow(this, e); }
+  _openStats() { return openStats(this); }
   _openHistory() { return openHistory(this); }
   _printSticker(id, itemHint, opts) { return printSticker(this, id, itemHint, opts); }
 
@@ -194,12 +196,14 @@ class FridgeAssistantPanel extends HTMLElement {
     }
     this.shadowRoot.innerHTML = `
       <style>${STYLES}</style>
+      <div class="statusbar" aria-hidden="true"></div>
       <div class="wrap">
         <header class="topbar">
           <div class="topbar-row">
             <span class="menu-slot" id="menu-slot"></span>
             <div class="brand"><ha-icon class="brand-emoji" icon="mdi:fridge-outline"></ha-icon><h1>${this.t("appTitle")}</h1></div>
             <span class="spacer"></span>
+            <button class="icon-btn" id="btn-stats" title="${this.t("statsTitle")}" aria-label="${this.t("statsTitle")}"><ha-icon icon="mdi:chart-bar"></ha-icon></button>
             <button class="icon-btn" id="btn-history" title="${this.t("historyTooltip", 0)}"><ha-icon icon="mdi:history"></ha-icon></button>
             <button class="icon-btn" id="btn-templates" title="${this.t("manageTemplates")}"><ha-icon icon="mdi:book-multiple"></ha-icon></button>
             <button class="icon-btn" id="btn-settings" title="${this.t("settings")}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>
@@ -222,6 +226,7 @@ class FridgeAssistantPanel extends HTMLElement {
     $("fab-add").addEventListener("click", () => this._openAddModal());
     $("fab-scan").addEventListener("click", () => this._openScanner());
     $("btn-clean").addEventListener("click", () => this._openCleanModal());
+    $("btn-stats").addEventListener("click", () => this._openStats());
     $("btn-history").addEventListener("click", () => this._openHistory());
     $("btn-templates").addEventListener("click", () => this._openTemplatesManager());
     $("btn-settings").addEventListener("click", () => {
@@ -428,14 +433,16 @@ class FridgeAssistantPanel extends HTMLElement {
       ? `<span class="cs-sep">·</span><span class="pbadge" title="${esc(this.t("pbadgeTitle", open, total))}">${open}/${total}</span>`
       : "";
     const selected = this._inspectorItemId === i.id ? " selected" : "";
+    // Sticker codes and the print button are only useful with a label printer.
+    const printing = !!this._state.options.printer_enabled;
     return `<div class="card${selected}" data-item="${i.id}" role="button" tabindex="0" aria-label="${esc(i.name)}">
       <div class="card-emoji">${i.emoji || "🍽️"}</div>
       <div class="card-main">
         <div class="card-title">${esc(i.name)}</div>
         <div class="card-sub">
           <span class="cs-fix">${lm.emoji || ""} ${esc(locShort)}</span>
-          <span class="cs-sep">·</span>
-          <span class="code">${esc(i.code)}</span>${pbadge}
+          <span class="cs-when" style="--c:${STATUS_COLOR[i.status]}"><span class="cs-sep">·</span> <b>${daysLabel(i.days_left, lang)}</b></span>
+          ${printing ? `<span class="cs-sep">·</span><span class="code">${esc(i.code)}</span>` : ""}${pbadge}
           ${contents ? `<span class="cs-sep">·</span><span class="cs-more">${esc(contents)}</span>` : ""}
         </div>
       </div>
@@ -443,7 +450,7 @@ class FridgeAssistantPanel extends HTMLElement {
         <div class="status" style="--c:${STATUS_COLOR[i.status]}">${daysLabel(i.days_left, lang)}</div>
         <div class="card-when">${i.added_by_name ? `<span class="who" title="${esc(i.added_by_name)}">${this._avatar(i.added_by_name, i.added_by_picture, 15)}</span>` : ""}${i.expiry_date ? `<span>${fmtDate(i.expiry_date, lang)}</span>` : ""}</div>
       </div>
-      <button class="card-print icon-btn" data-print="${i.id}" title="${this.t("printSticker")}" aria-label="${this.t("printSticker")}"><ha-icon icon="mdi:tag-outline"></ha-icon></button>
+      ${printing ? `<button class="card-print icon-btn" data-print="${i.id}" title="${this.t("printSticker")}" aria-label="${this.t("printSticker")}"><ha-icon icon="mdi:tag-outline"></ha-icon></button>` : ""}
     </div>`;
   }
 }

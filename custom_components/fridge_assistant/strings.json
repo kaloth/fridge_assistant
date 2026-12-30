@@ -270,6 +270,38 @@
           "description": "How many of the newest events to skip."
         }
       }
+    },
+    "add_items": {
+      "name": "Add delivery",
+      "description": "Add many items at once. If any item is invalid, nothing is added.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "List of items. Each takes the same fields as Add item, plus count for identical packs."
+        },
+        "order_ref": {
+          "name": "Order number",
+          "description": "Used for every item without its own."
+        },
+        "added_date": {
+          "name": "Date added",
+          "description": "ISO date (YYYY-MM-DD), used for every item without its own. Defaults to today."
+        },
+        "allow_existing_order": {
+          "name": "Add to existing order",
+          "description": "Allow more items for an order number that was added before."
+        }
+      }
+    },
+    "get_stats": {
+      "name": "Get statistics",
+      "description": "Return spend, waste and how long food lasts.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Only food added in this many days. Empty = everything."
+        }
+      }
     }
   }
 }

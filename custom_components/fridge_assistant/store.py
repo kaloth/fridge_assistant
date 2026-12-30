@@ -971,6 +971,128 @@ class FridgeStore:
         )
         return out
 
+    def has_order(self, order_ref: str) -> bool:
+        """Whether anything from this shop order was already added."""
+        return any(i.get("order_ref") == order_ref for i in self.items.values()) or any(
+            (ev.get("item") or {}).get("order_ref") == order_ref for ev in self.history
+        )
+
+    def stats(
+        self, days: int | None = None, today: date | None = None
+    ) -> dict[str, Any]:
+        """Spend, waste and how long food lasts.
+
+        Counts food *added* in the last ``days`` days (None = everything), and
+        sets what was tossed against that same food, so the waste percentage
+        compares like with like. Items without a price count as packs only.
+        """
+        today = today or dt_util.now().date()
+        items: dict[str, dict[str, Any]] = dict(self.items)
+        wasted: dict[str, float] = {}
+        finished: list[tuple[dict[str, Any], str, str]] = []
+        for ev in self.history:
+            snap = ev.get("item") or {}
+            iid = snap.get("id")
+            if not iid:
+                continue
+            items.setdefault(iid, snap)
+            wasted[iid] = wasted.get(iid, 0.0) + (wasted_cost(ev) or 0.0)
+            if ev.get("action") in HISTORY_ACTIONS:
+                finished.append((snap, ev["action"], str(ev.get("ts") or "")[:10]))
+
+        def in_period(item: dict[str, Any]) -> bool:
+            if days is None:
+                return True
+            age = item_age_days(item, today)
+            return age is not None and age < days
+
+        def bucket() -> dict[str, Any]:
+            return {"packs": 0, "spent": 0.0, "wasted": 0.0}
+
+        total = bucket()
+        unpriced = 0
+        by_category: dict[str, dict[str, Any]] = {}
+        by_order: dict[str, dict[str, Any]] = {}
+        tossed: dict[str, dict[str, Any]] = {}
+        for iid, item in items.items():
+            if not in_period(item):
+                continue
+            price = clean_price(item.get("price"))
+            if price is None:
+                unpriced += 1
+            lost = wasted.get(iid, 0.0)
+            groups = [
+                total,
+                by_category.setdefault(item.get("category") or DEFAULT_CATEGORY, bucket()),
+            ]
+            if item.get("order_ref"):
+                order = by_order.setdefault(
+                    item["order_ref"], {**bucket(), "date": item.get("added_date")}
+                )
+                groups.append(order)
+            for group in groups:
+                group["packs"] += 1
+                group["spent"] += price or 0.0
+                group["wasted"] += lost
+            if lost:
+                row = tossed.setdefault(
+                    item.get("name") or "", {"wasted": 0.0, "packs": 0}
+                )
+                row["wasted"] += lost
+                row["packs"] += 1
+
+        # How long a product lasts only means something once it was finished on
+        # more than one day; a single stock-take would otherwise look exact.
+        spans: dict[str, list[tuple[str, int]]] = {}
+        for snap, action, day in finished:
+            start, end = parse_date(snap.get("added_date")), parse_date(day)
+            if action == ACTION_EATEN and start and end and in_period(snap):
+                spans.setdefault(snap.get("name") or "", []).append(
+                    (day, max(0, (end - start).days))
+                )
+        lasts = [
+            {
+                "name": name,
+                "packs": len(rows),
+                "average_days": round(sum(n for _, n in rows) / len(rows), 1),
+            }
+            for name, rows in spans.items()
+            if len({day for day, _ in rows}) > 1
+        ]
+
+        stock_value = 0.0
+        for item in self.items.values():
+            portions = item.get("portions") or default_portions()
+            left = sum(1 for p in portions if p.get("status") == "open")
+            stock_value += (clean_price(item.get("price")) or 0.0) * left / len(portions)
+
+        def tidy(row: dict[str, Any]) -> dict[str, Any]:
+            return {k: round(v, 2) if isinstance(v, float) else v for k, v in row.items()}
+
+        return {
+            "days": days,
+            **tidy(total),
+            "wasted_percent": round(100 * total["wasted"] / total["spent"], 1)
+            if total["spent"]
+            else None,
+            "unpriced": unpriced,
+            "stock_value": round(stock_value, 2),
+            "by_category": sorted(
+                ({"category": k, **tidy(v)} for k, v in by_category.items()),
+                key=lambda r: (-r["spent"], r["category"]),
+            ),
+            "by_order": sorted(
+                ({"order_ref": k, **tidy(v)} for k, v in by_order.items()),
+                key=lambda r: r["date"] or "",
+                reverse=True,
+            ),
+            "most_wasted": sorted(
+                ({"name": k, **tidy(v)} for k, v in tossed.items()),
+                key=lambda r: (-r["wasted"], r["name"]),
+            )[:10],
+            "lasts": sorted(lasts, key=lambda r: (r["average_days"], r["name"])),
+        }
+
     def expired_items(self, today: date | None = None) -> list[dict[str, Any]]:
         today = today or dt_util.now().date()
         out = []

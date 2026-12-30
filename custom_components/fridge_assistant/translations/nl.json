@@ -270,6 +270,38 @@
           "description": "Hoeveel van de nieuwste gebeurtenissen overslaan."
         }
       }
+    },
+    "add_items": {
+      "name": "Bezorging toevoegen",
+      "description": "Voeg veel items in één keer toe. Als één item ongeldig is, wordt niets toegevoegd.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "Lijst met items. Elk item heeft dezelfde velden als Item toevoegen, plus count voor gelijke verpakkingen."
+        },
+        "order_ref": {
+          "name": "Bestelnummer",
+          "description": "Voor elk item zonder eigen bestelnummer."
+        },
+        "added_date": {
+          "name": "Datum toegevoegd",
+          "description": "ISO-datum (YYYY-MM-DD) voor elk item zonder eigen datum. Standaard vandaag."
+        },
+        "allow_existing_order": {
+          "name": "Aan bestaande bestelling toevoegen",
+          "description": "Sta extra items toe voor een bestelnummer dat al is toegevoegd."
+        }
+      }
+    },
+    "get_stats": {
+      "name": "Statistieken opvragen",
+      "description": "Geef uitgaven, verspilling en hoe lang eten meegaat.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Alleen eten dat in dit aantal dagen is toegevoegd. Leeg = alles."
+        }
+      }
     }
   }
 }

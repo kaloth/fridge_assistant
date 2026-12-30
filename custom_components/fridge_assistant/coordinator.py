@@ -162,6 +162,29 @@ class FridgeRuntime:
         )
         return item
 
+    async def async_add_items(
+        self,
+        rows: list[dict[str, Any]],
+        by: str | None = None,
+        by_name: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Add a whole delivery with a single save and live update."""
+        added = []
+        for data in rows:
+            if by is not None:
+                data = {**data, "added_by": by, "added_by_name": by_name}
+            added.append(
+                self.store.add_item(self.store.build_item(data, self.code_format))
+            )
+        if added:
+            await self.async_changed()
+        for item in added:
+            self.hass.bus.async_fire(
+                EVENT_ITEM_ADDED,
+                {"id": item["id"], "code": item["code"], "name": item["name"]},
+            )
+        return added
+
     async def async_remove_item(self, item_id: str) -> dict[str, Any] | None:
         item = self.store.remove_item(item_id)
         if item is None:

@@ -185,3 +185,30 @@ get_history:
           min: 0
           max: 5000
           mode: box
+
+add_items:
+  fields:
+    items:
+      required: true
+      example: '[{"name": "Milk 2.27L", "price": 1.75, "expiry_date": "2027-01-07"}]'
+      selector:
+        object:
+    order_ref:
+      selector:
+        text:
+    added_date:
+      selector:
+        date:
+    allow_existing_order:
+      default: false
+      selector:
+        boolean:
+
+get_stats:
+  fields:
+    days:
+      selector:
+        number:
+          min: 1
+          max: 3650
+          mode: box

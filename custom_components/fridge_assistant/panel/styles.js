@@ -32,12 +32,16 @@ export const STYLES = `
 *{box-sizing:border-box;}
 .wrap{max-width:960px;margin:0 auto;padding:0 var(--fa-gr) calc(108px + env(safe-area-inset-bottom)) var(--fa-gl);overflow-x:hidden;}
 
+/* Keeps scrolled content from showing through the phone's status bar. */
+.statusbar{position:fixed;top:0;left:0;right:0;z-index:6;background:var(--fa-bg);
+  height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));}
+
 /* ------------------------------------------------------------ top chrome */
 /* Full-bleed glass bar; its inner padding equals the page gutter, so the
    brand, search and every icon line up exactly with the cards below. */
 .topbar{position:sticky;top:0;z-index:5;
   margin:0 calc(-1 * var(--fa-gr)) 0 calc(-1 * var(--fa-gl));
-  padding:env(safe-area-inset-top) var(--fa-gr) 12px var(--fa-gl);
+  padding:var(--safe-area-inset-top,env(safe-area-inset-top,0px)) var(--fa-gr) 12px var(--fa-gl);
   background:color-mix(in srgb,var(--fa-bg) 78%,transparent);
   -webkit-backdrop-filter:blur(22px) saturate(1.6);
   backdrop-filter:blur(22px) saturate(1.6);
@@ -132,10 +136,13 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
   justify-content:center;background:color-mix(in srgb,var(--fa-accent) 7%,var(--fa-bg));
   border-radius:15px;}
 .card-main{flex:1;min-width:0;}
-.card-title{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-title{font-weight:800;font-size:16px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
 .card-sub{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:nowrap;overflow:hidden;
   font-size:12px;color:var(--fa-muted);}
 .cs-fix,.cs-sep,.card-sub .code{flex:none;}
+.cs-when{display:none;flex:none;color:var(--fa-muted);}
+.cs-when b{color:var(--c);font-weight:800;}
 .cs-more{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .tag{font-size:12px;color:var(--fa-muted);}
 .code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;background:var(--fa-soft);
@@ -160,6 +167,30 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .pbadge{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;font-weight:700;
   background:var(--fa-accent-soft);color:var(--fa-accent);border-radius:6px;
   padding:1px 6px;letter-spacing:.03em;flex:none;}
+
+/* Phones: the date moves under the name, so the name gets the full width. */
+@media (max-width:639px){
+  .card-right{display:none;}
+  .cs-when{display:inline;}
+  .card-sub{font-size:13px;}
+  .topbar-row{gap:0;}
+  .topbar-row .icon-btn{width:40px;}
+}
+
+/* ------------------------------------------------------------ statistics */
+.st-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px;}
+.st-tile{background:var(--fa-soft);border-radius:16px;padding:11px 12px;display:flex;
+  flex-direction:column;gap:2px;min-width:0;}
+.st-tile span,.st-tile small{font-size:12px;color:var(--fa-muted);font-weight:700;}
+.st-tile b{font-size:19px;font-weight:800;letter-spacing:-.01em;}
+.st-h{font-size:15px;font-weight:800;margin:22px 0 8px;}
+.st-cat{padding:6px 0;}
+.st-cat-top{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;}
+.st-cat small,.st-name small{display:block;font-size:12px;color:var(--fa-muted);margin-top:3px;}
+.st-track{height:8px;margin-top:5px;}
+.st-track i{display:block;height:100%;min-width:3px;background:var(--fa-accent);border-radius:0 4px 4px 0;}
+.d-row .st-name{color:var(--fa-text);min-width:0;overflow-wrap:anywhere;}
+.st-none{font-size:13px;color:var(--fa-muted);margin:6px 0;}
 
 /* ------------------------------------------------------- urgency sections */
 /* Full-width headers inside the cards grid that group items by urgency

@@ -271,6 +271,8 @@ Developer Tools → Actions.
 | `fridge_assistant.update_item` | Update fields on an existing item. | `id`, *(any item field)* |
 | `fridge_assistant.remove_item` | Delete an item outright (no history entry). | `id` |
 | `fridge_assistant.complete_item` | Finish an item as eaten or tossed — logged to history with who/when. | `id`, `action` (`eaten` / `tossed`), optional `finished_date` |
+| `fridge_assistant.add_items` | Add a whole delivery at once; nothing is added if any row is invalid. | `items` (list; same fields as `add_item`, plus `count`), optional `order_ref`, `added_date`, `allow_existing_order` |
+| `fridge_assistant.get_stats` | Return spend, waste and how long food lasts. | optional `days` |
 | `fridge_assistant.list_items` | Return the items in stock, soonest date first. | optional `search`, `location`, `category`, `expiring_within_days` |
 | `fridge_assistant.get_history` | Return finished items, newest first, with the cost of what was tossed. | optional `limit`, `offset` |
 | `fridge_assistant.eat_portion` | Mark one portion eaten/tossed; the last portion completes the item. | `id` or `code` (`AB12-2` picks that portion), `portion`, `action` |

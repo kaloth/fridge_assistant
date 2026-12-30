@@ -53,6 +53,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "print_failed": "Printen mislukte ({reason}).",
         "sticker_title": "🖨️ Sticker printen",
         "sticker_body": "{msg}\n\nSticker voor **{name}** (`{code}`).",
+        "order_exists": "Bestelling {order} is al toegevoegd. Zet "
+        "allow_existing_order aan om er items aan toe te voegen.",
         "path_not_allowed": "Pad {path} is niet toegestaan; gebruik een pad onder "
         "{allowed} of voeg het toe aan allowlist_external_dirs.",
     },
@@ -66,6 +68,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "print_failed": "Print failed ({reason}).",
         "sticker_title": "🖨️ Print sticker",
         "sticker_body": "{msg}\n\nSticker for **{name}** (`{code}`).",
+        "order_exists": "Order {order} was already added. Turn on "
+        "allow_existing_order to add more items to it.",
         "path_not_allowed": "Path {path} is not allowed; use a path under {allowed} "
         "or add it to allowlist_external_dirs.",
     },
@@ -88,6 +92,8 @@ SERVICE_EXPORT_LABEL = "export_label"
 SERVICE_RUN_CHECK = "run_check"
 SERVICE_LIST_ITEMS = "list_items"
 SERVICE_GET_HISTORY = "get_history"
+SERVICE_ADD_ITEMS = "add_items"
+SERVICE_GET_STATS = "get_stats"
 
 _ALL_SERVICES = [
     SERVICE_ADD_ITEM,
@@ -103,6 +109,8 @@ _ALL_SERVICES = [
     SERVICE_RUN_CHECK,
     SERVICE_LIST_ITEMS,
     SERVICE_GET_HISTORY,
+    SERVICE_ADD_ITEMS,
+    SERVICE_GET_STATS,
 ]
 
 _SAMPLE_ITEM = {
@@ -128,45 +136,84 @@ EXPORT_LABEL_SCHEMA = vol.Schema(
     }
 )
 
-def _past_date(value: Any) -> str:
-    """Validate an ISO date that is today or earlier."""
+def _iso_date(value: Any) -> str:
+    """Validate a YYYY-MM-DD date."""
     day = parse_date(str(value))
     if day is None:
         raise vol.Invalid("expected a date as YYYY-MM-DD")
+    return day.isoformat()
+
+
+def _past_date(value: Any) -> str:
+    """Validate an ISO date that is today or earlier."""
+    day = parse_date(_iso_date(value))
     if day > dt_util.now().date():
         raise vol.Invalid("date is in the future")
     return day.isoformat()
 
 
-ADD_ITEM_SCHEMA = vol.Schema(
+_ADD_ITEM_FIELDS = {
+    vol.Optional("name"): cv.string,
+    vol.Optional("contents"): cv.string,
+    # Legacy Dutch values stay accepted so old automations keep working;
+    # store.build_item canonicalises them to the English ones.
+    vol.Optional("location", default=LOCATIONS[0]): vol.In(
+        [*LOCATIONS, *LEGACY_LOCATIONS]
+    ),
+    vol.Optional("category"): cv.string,
+    vol.Optional("kind"): cv.string,
+    vol.Optional("template_id"): cv.string,
+    vol.Optional("added_date"): cv.string,
+    vol.Optional("expiry_date"): cv.string,
+    vol.Optional("quantity"): cv.string,
+    vol.Optional("portions"): vol.All(
+        vol.Coerce(int), vol.Range(min=1, max=MAX_PORTIONS)
+    ),
+    vol.Optional("emoji"): cv.string,
+    vol.Optional("icon"): cv.string,
+    vol.Optional("photo"): cv.string,
+    vol.Optional("notes"): cv.string,
+    vol.Optional("barcode"): cv.string,
+    vol.Optional("price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+    vol.Optional("order_ref"): cv.string,
+    vol.Optional("date_type"): vol.In(DATE_TYPES),
+    vol.Optional("estimate_expiry", default=True): cv.boolean,
+}
+ADD_ITEM_SCHEMA = vol.Schema(_ADD_ITEM_FIELDS)
+
+# A delivery: rows are checked together, so one bad row adds nothing at all.
+ADD_ITEMS_SCHEMA = vol.Schema(
     {
-        vol.Optional("name"): cv.string,
-        vol.Optional("contents"): cv.string,
-        # Legacy Dutch values stay accepted so old automations keep working;
-        # store.build_item canonicalises them to the English ones.
-        vol.Optional("location", default=LOCATIONS[0]): vol.In(
-            [*LOCATIONS, *LEGACY_LOCATIONS]
+        vol.Required("items"): vol.All(
+            cv.ensure_list,
+            vol.Length(min=1, max=300),
+            [
+                {
+                    **{
+                        k: v
+                        for k, v in _ADD_ITEM_FIELDS.items()
+                        if k not in ("name", "added_date", "expiry_date")
+                    },
+                    vol.Required("name"): cv.string,
+                    vol.Optional("added_date"): _iso_date,
+                    vol.Optional("expiry_date"): _iso_date,
+                    # Identical packs; each becomes an item of its own.
+                    vol.Optional("count", default=1): vol.All(
+                        vol.Coerce(int), vol.Range(min=1, max=50)
+                    ),
+                }
+            ],
         ),
-        vol.Optional("category"): cv.string,
-        vol.Optional("kind"): cv.string,
-        vol.Optional("template_id"): cv.string,
-        vol.Optional("added_date"): cv.string,
-        vol.Optional("expiry_date"): cv.string,
-        vol.Optional("quantity"): cv.string,
-        vol.Optional("portions"): vol.All(
-            vol.Coerce(int), vol.Range(min=1, max=MAX_PORTIONS)
-        ),
-        vol.Optional("emoji"): cv.string,
-        vol.Optional("icon"): cv.string,
-        vol.Optional("photo"): cv.string,
-        vol.Optional("notes"): cv.string,
-        vol.Optional("barcode"): cv.string,
-        vol.Optional("price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
         vol.Optional("order_ref"): cv.string,
-        vol.Optional("date_type"): vol.In(DATE_TYPES),
-        vol.Optional("estimate_expiry", default=True): cv.boolean,
+        vol.Optional("added_date"): _iso_date,
+        vol.Optional("allow_existing_order", default=False): cv.boolean,
     }
 )
+
+GET_STATS_SCHEMA = vol.Schema(
+    {vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3650))}
+)
+
 
 LIST_ITEMS_SCHEMA = vol.Schema(
     {
@@ -428,6 +475,37 @@ def async_setup_services(hass: HomeAssistant) -> None:
         items = _get_runtime(hass).store.list_items(**call.data)
         return {"items": items, "count": len(items)}
 
+    async def handle_add_items(call: ServiceCall) -> ServiceResponse:
+        runtime = _get_runtime(hass)
+        shared = {k: call.data[k] for k in ("order_ref", "added_date") if k in call.data}
+        rows = []
+        for row in call.data["items"]:
+            data = {**shared, **row}
+            rows.extend([data] * data.pop("count"))
+        if not call.data["allow_existing_order"]:
+            # Sending the same delivery twice (a retry after a timeout, say)
+            # must not double the stock.
+            for ref in {r["order_ref"] for r in rows if r.get("order_ref")}:
+                if runtime.store.has_order(ref):
+                    raise HomeAssistantError(
+                        localized(
+                            _STRINGS, resolve_language(hass), "order_exists", order=ref
+                        )
+                    )
+        by, by_name = await runtime.async_user_attrs(call.context.user_id)
+        added = await runtime.async_add_items(rows, by=by, by_name=by_name)
+        return {
+            "count": len(added),
+            "total_price": round(sum(i.get("price") or 0 for i in added), 2),
+            "items": [
+                {k: i.get(k) for k in ("id", "code", "name", "price", "expiry_date")}
+                for i in added
+            ],
+        }
+
+    async def handle_get_stats(call: ServiceCall) -> ServiceResponse:
+        return _get_runtime(hass).store.stats(call.data.get("days"))
+
     async def handle_get_history(call: ServiceCall) -> ServiceResponse:
         page = _get_runtime(hass).store.history_page(
             call.data["limit"], call.data["offset"]
@@ -440,6 +518,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
         return {**page, "events": events}
 
+    hass.services.async_register(
+        DOMAIN, SERVICE_ADD_ITEMS, handle_add_items,
+        schema=ADD_ITEMS_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_GET_STATS, handle_get_stats,
+        schema=GET_STATS_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_LIST_ITEMS, handle_list_items,
         schema=LIST_ITEMS_SCHEMA, supports_response=SupportsResponse.ONLY,

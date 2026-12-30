@@ -130,6 +130,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_restore_item)
     websocket_api.async_register_command(hass, ws_delete_history_event)
     websocket_api.async_register_command(hass, ws_history)
+    websocket_api.async_register_command(hass, ws_stats)
     websocket_api.async_register_command(hass, ws_lookup_barcode)
     websocket_api.async_register_command(hass, ws_print_sticker)
     websocket_api.async_register_command(hass, ws_render_label)
@@ -485,6 +486,21 @@ async def ws_history(hass, connection, msg) -> None:
     page = runtime.store.history_page(msg.get("limit", 25), msg.get("offset", 0))
     page["events"] = [_history_event(e, pictures) for e in page["events"]]
     connection.send_result(msg["id"], page)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/stats",
+        vol.Optional("days"): vol.Any(None, vol.All(int, vol.Range(min=1))),
+    }
+)
+@websocket_api.async_response
+async def ws_stats(hass, connection, msg) -> None:
+    """Spend and waste figures for the statistics view."""
+    runtime = _runtime_or_error(hass, connection, msg)
+    if runtime is None:
+        return
+    connection.send_result(msg["id"], runtime.store.stats(msg.get("days")))
 
 
 @websocket_api.websocket_command(

@@ -1,0 +1,84 @@
+/* Statistics: spend, waste and how long things last. Drawer on desktop. */
+
+import { esc, fmtDate, fmtPrice } from "../lib/format.js";
+import { openSurface } from "../lib/surface.js";
+
+const PERIODS = [[30, "stats30"], [90, "stats90"], [null, "statsAll"]];
+
+export function openStats(panel) {
+  let days = 30;
+  const h = openSurface(panel, `
+    <div class="modal-head">
+      <div class="m-title"><h3>${panel.t("statsTitle")}</h3></div>
+      <button class="icon-btn" id="st-close" aria-label="${panel.t("closeBtn")}"><ha-icon icon="mdi:close"></ha-icon></button>
+    </div>
+    <div class="seg" id="st-period">${PERIODS.map(([d, key]) =>
+      `<button type="button" data-days="${d ?? ""}" class="${d === days ? "on" : ""}">${panel.t(key)}</button>`).join("")}</div>
+    <div id="st-body"><div class="loading">${panel.t("loading")}</div></div>
+  `, { prefer: "drawer", wide: true });
+  const q = (s) => h.modal.querySelector(s);
+  q("#st-close").addEventListener("click", h.close);
+
+  const load = async () => {
+    const asked = days;
+    let html;
+    try {
+      const s = await panel._call("stats", { days: asked });
+      html = render(panel, s);
+    } catch (e) {
+      html = `<div class="empty small"><p>${panel.t("statsLoadFailed")}</p></div>`;
+    }
+    // A slower, older reply must not replace the period picked since.
+    if (asked === days && q("#st-body")) q("#st-body").innerHTML = html;
+  };
+  h.modal.querySelectorAll("[data-days]").forEach((b) =>
+    b.addEventListener("click", () => {
+      days = b.dataset.days ? Number(b.dataset.days) : null;
+      h.modal.querySelectorAll("[data-days]").forEach((x) => x.classList.toggle("on", x === b));
+      load();
+    }));
+  load();
+}
+
+function render(panel, s) {
+  if (!s.packs) return `<div class="empty small"><p>${panel.t("statsEmpty")}</p></div>`;
+  const lang = panel._lang();
+  const money = (v) => esc(fmtPrice(panel, v));
+  const tile = (label, value, sub) =>
+    `<div class="st-tile"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+  const row = (name, value, sub = "") =>
+    `<div class="d-row"><span class="st-name">${name}${sub ? `<small>${sub}</small>` : ""}</span><b>${value}</b></div>`;
+  const wasted = (r) => (r.wasted ? panel.t("statsWastedAmount", money(r.wasted)) : "");
+  const top = Math.max(...s.by_category.map((c) => c.spent), 0.01);
+
+  const categories = s.by_category.filter((c) => c.spent > 0).map((c) => {
+    const m = panel._catMeta(c.category);
+    return `<div class="st-cat">
+      <div class="st-cat-top"><span>${m.emoji || ""} ${esc(m.label)}</span><b>${money(c.spent)}</b></div>
+      <div class="st-track"><i style="width:${(100 * c.spent / top).toFixed(1)}%"></i></div>
+      ${c.wasted ? `<small>${wasted(c)}</small>` : ""}
+    </div>`;
+  }).join("");
+
+  const section = (title, body) => (body ? `<h4 class="st-h">${title}</h4>${body}` : "");
+  const none = (key) => `<p class="st-none">${panel.t(key)}</p>`;
+  const orders = s.by_order.map((o) =>
+    row(fmtDate(o.date, lang), money(o.spent),
+      [panel.t("statsPacks", o.packs), wasted(o)].filter(Boolean).join(" · "))).join("");
+  const binned = s.most_wasted.map((w) => row(esc(w.name), money(w.wasted))).join("");
+  const lasts = s.lasts.map((l) =>
+    row(esc(l.name), panel.t("statsAvgDays", l.average_days), panel.t("statsPacks", l.packs))).join("");
+
+  return `
+    <div class="st-tiles">
+      ${tile(panel.t("statsSpent"), money(s.spent), panel.t("statsPacks", s.packs))}
+      ${tile(panel.t("statsWasted"), money(s.wasted), s.wasted_percent == null ? "" : panel.t("statsOfSpend", s.wasted_percent))}
+      ${tile(panel.t("statsStock"), money(s.stock_value), panel.t("statsStockSub"))}
+    </div>
+    ${s.unpriced ? `<p class="st-none">${panel.t("statsUnpriced", s.unpriced)}</p>` : ""}
+    ${section(panel.t("statsByCategory"), categories)}
+    ${section(panel.t("statsMostWasted"), binned || none("statsNoWaste"))}
+    ${section(panel.t("statsByOrder"), orders)}
+    ${section(panel.t("statsLasts"), lasts || none("statsLastsNone"))}
+  `;
+}
