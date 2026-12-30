@@ -88,7 +88,7 @@ export function openTemplatesManager(panel) {
         const c = panel._catMeta(t.category);
         return `<div class="tp-item"><span class="tp-emoji">${t.emoji || c.emoji || "🍽️"}</span>
           <span class="tp-name"><b>${esc(t.name)}</b><small>${esc(c.label || t.category)}</small></span>
-          <button class="s-mini" data-unhide="${t.id}">${panel.t("backBtn")}</button></div>`;
+          <button class="s-mini" data-unhide="${t.id}">${panel.t("unhideBtn")}</button></div>`;
       }).join("") || `<div class="empty small"><p>${panel.t("nothingHidden")}</p></div>`;
       listEl.querySelectorAll("[data-unhide]").forEach((b) =>
         b.addEventListener("click", async () => {
