@@ -44,6 +44,7 @@ from .const import (
 )
 from .coordinator import FridgeRuntime, get_runtime
 from .store import item_age_days, item_days_left, parse_date, wasted_cost
+from .inflation import async_official_inflation
 from .prices import price_history
 
 _LOGGER = logging.getLogger(__name__)
@@ -138,6 +139,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_stats)
     websocket_api.async_register_command(hass, ws_prices)
+    websocket_api.async_register_command(hass, ws_official_inflation)
     websocket_api.async_register_command(hass, ws_lookup_barcode)
     websocket_api.async_register_command(hass, ws_stock_for_barcode)
     websocket_api.async_register_command(hass, ws_print_sticker)
@@ -555,6 +557,15 @@ async def ws_prices(hass, connection, msg) -> None:
         price_history, runtime.store.known_items()
     )
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/official_inflation"}
+)
+@websocket_api.async_response
+async def ws_official_inflation(hass, connection, msg) -> None:
+    """Official food inflation; apart from prices, as it may take a while."""
+    connection.send_result(msg["id"], await async_official_inflation(hass))
 
 
 @websocket_api.websocket_command(

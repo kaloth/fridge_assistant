@@ -66,7 +66,8 @@ full undo. It works completely offline; AI estimates and the printer add-on are 
 - 📷 **Barcode scanning** — scan your own sticker to instantly find an item, or scan a retail barcode
   to add a new grocery product with its name/photo/quantity pre-filled.
 - 👤 **Who added what** — items remember who put them in, shown with their Home Assistant person avatar.
-- 📈 **Prices over time** — your own inflation figure and a price chart per product.
+- 📈 **Prices over time** — your own inflation next to the official food inflation of your country (from the OECD; only the
+  country is sent), and a price chart per product.
 - ✅ **Finish items** as *eaten* or *binned*, logged in a paginated history with who/when — with undo.
 - 🔔 **Expiry notifications** — a persistent notification + event fires daily (time configurable) for
   anything expired or expiring soon.

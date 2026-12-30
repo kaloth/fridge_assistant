@@ -13,7 +13,7 @@ const SORTS = {
 };
 
 export function openPrices(panel) {
-  let data = null, sort = "most", shown = PAGE, openRow = null;
+  let data = null, official = null, mode = "cost", sort = "most", shown = PAGE, openRow = null;
   const h = openSurface(panel, `
     <div class="modal-head">
       <div class="m-title"><h3>${panel.t("pricesTitle")}</h3></div>
@@ -37,6 +37,9 @@ export function openPrices(panel) {
   const money = (v) => fmtPrice(panel, v);
   const percent = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString(lang, { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 })}%`;
 
+  // One decimal always, to tell two lines apart.
+  const exact = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+
   function renderIndex() {
     const idx = data.index, el = q("#pr-index");
     if (idx.length < 2) {
@@ -45,21 +48,48 @@ export function openPrices(panel) {
     }
     const first = idx[0], last = idx[idx.length - 1], before = idx[idx.length - 2];
     const rise = (from) => 100 * (last.index / from.index - 1);
+    // Official figures come per year; chained they follow the same 100 start.
+    const rate = new Map((official?.rates || []).map((r) => [r.year, r]));
+    const level = new Map([[first.year, 100]]);
+    for (let y = first.year + 1; rate.has(y) && level.has(y - 1); y += 1) level.set(y, level.get(y - 1) * (1 + rate.get(y).rate / 100));
+    const since = (from) => (level.has(last.year) && level.has(from.year)
+      ? `<small>${panel.t("pricesOfficially", percent(100 * (level.get(last.year) / level.get(from.year) - 1)))}</small>` : "");
+    const yearly = idx.filter((i, n) => n && idx[n - 1].year === i.year - 1)
+      .map((i) => ({ ...i, change: 100 * (i.index / idx.find((o) => o.year === i.year - 1).index - 1) }));
+    if (!yearly.length) mode = "cost";
+    const cost = mode === "cost";
+    const mine = cost
+      ? idx.map((i) => ({ x: i.year, y: i.index, value: money(i.index), label: panel.t("pricesIndexTip", i.year, i.products) }))
+      : yearly.map((i) => ({ x: i.year, y: i.change, value: exact(i.change), label: panel.t("pricesIndexTip", i.year, i.products) }));
+    const theirs = mine.map(({ x }) => {
+      const y = cost ? level.get(x) : rate.get(x)?.rate;
+      return y == null ? null : { x, y, value: cost ? money(y) : exact(y) };
+    }).filter(Boolean);
+    const both = theirs.length > (cost ? 1 : 0);
+    let place = official?.country;
+    try { place = new Intl.DisplayNames([lang], { type: "region" }).of(place); } catch (_) { /* the code will do */ }
+    const part = both && [...rate.values()].find((r) => r.months < 12 && r.year === last.year);
+    const whole = (v) => money(v).replace(/[.,]00(?=\D*$)/, "");
     el.innerHTML = `
       <div class="st-tiles two">
-        <div class="st-tile"><span>${panel.t("pricesSince", before.year)}</span><b>${percent(rise(before))}</b></div>
-        <div class="st-tile"><span>${panel.t("pricesSince", first.year)}</span><b>${percent(rise(first))}</b></div>
+        <div class="st-tile"><span>${panel.t("pricesSince", before.year)}</span><b>${percent(rise(before))}</b>${since(before)}</div>
+        <div class="st-tile"><span>${panel.t("pricesSince", first.year)}</span><b>${percent(rise(first))}</b>${since(first)}</div>
       </div>
-      <h4 class="st-h">${panel.t("pricesIndexHead", money(100).replace(/[.,]00(?=\D*$)/, ""), first.year)}</h4>
+      ${yearly.length ? `<div class="seg" id="pr-mode">${["cost", "yearly"].map((k) =>
+        `<button type="button" data-mode="${k}" class="${k === mode ? "on" : ""}">${panel.t("pricesMode", k)}</button>`).join("")}</div>` : ""}
+      <h4 class="st-h">${cost ? panel.t("pricesIndexHead", whole(100), first.year) : panel.t("pricesYearlyHead")}</h4>
       <div id="pr-chart"></div>
-      <p class="st-none">${panel.t("pricesIndexNote")}</p>`;
-    lineChart(q("#pr-chart"), idx.map((i) => ({
-      x: i.year, y: i.index, value: money(i.index), label: panel.t("pricesIndexTip", i.year, i.products),
-    })), {
-      ticks: idx.map((i) => ({ x: i.year, text: String(i.year) })),
-      fmt: (v) => money(v).replace(/[.,]00(?=\D*$)/, ""),
-      describe: panel.t("pricesIndexDescribe", first.year, last.year, percent(rise(first))),
+      <p class="st-none">${panel.t("pricesIndexNote")}${both ? ` ${panel.t("pricesOfficialNote")}` : ""}${part ? ` ${panel.t("pricesOfficialPart", part.year, part.months)}` : ""}</p>`;
+    lineChart(q("#pr-chart"), [
+      { points: mine, name: panel.t("pricesMine") },
+      ...(both ? [{ points: theirs, name: panel.t("pricesOfficial", place), cls: "official" }] : []),
+    ], {
+      ticks: mine.map((o) => ({ x: o.x, text: String(o.x) })),
+      fmt: cost ? whole : percent,
+      describe: cost ? panel.t("pricesIndexDescribe", first.year, last.year, percent(rise(first)))
+        : `${panel.t("pricesYearlyHead")}: ${mine.map((o) => `${o.x} ${o.value}`).join(", ")}`,
     });
+    el.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; renderIndex(); }));
   }
 
   function visible() {
@@ -103,9 +133,9 @@ export function openPrices(panel) {
     for (let y = Number(p.points[0].date.slice(0, 4)) + 1; y <= Number(p.points[p.points.length - 1].date.slice(0, 4)); y += 1) {
       years.push({ x: day(`${y}-01-01`), text: String(y) });
     }
-    lineChart(q("#pr-one"), p.points.map((o) => ({
+    lineChart(q("#pr-one"), [{ points: p.points.map((o) => ({
       x: day(o.date), y: o.price, value: money(o.price), label: when(o.date),
-    })), { ticks: years, fmt: money, describe: panel.t("pricesProductDescribe", p.name, money(p.first_price), money(p.last_price)) });
+    })) }], { ticks: years, fmt: money, describe: panel.t("pricesProductDescribe", p.name, money(p.first_price), money(p.last_price)) });
   }
 
   async function load() {
@@ -120,6 +150,10 @@ export function openPrices(panel) {
     renderIndex();
     q("#pr-products").classList.toggle("hidden", !data.products.length);
     if (data.products.length) renderList();
+    if (data.index.length < 2) return;
+    // Comes from the internet, so it joins once it is there.
+    official = await panel._call("official_inflation").catch(() => null);
+    if (official && h.modal.isConnected && q("#pr-index")) renderIndex();
   }
 
   q("#pr-close").addEventListener("click", h.close);

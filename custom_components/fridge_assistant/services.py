@@ -38,6 +38,7 @@ from .const import (
 )
 from .coordinator import FridgeRuntime, get_runtime
 from .store import parse_date, wasted_cost
+from .inflation import async_official_inflation
 from .prices import price_history
 
 _LOGGER = logging.getLogger(__name__)
@@ -569,7 +570,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
             products = [
                 {k: v for k, v in p.items() if k != "points"} for p in products
             ]
-        return {**result, "products": products}
+        return {
+            **result,
+            "products": products,
+            "official": await async_official_inflation(hass),
+        }
 
     async def handle_get_history(call: ServiceCall) -> ServiceResponse:
         page = _get_runtime(hass).store.history_page(
