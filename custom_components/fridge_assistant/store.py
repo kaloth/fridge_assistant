@@ -49,6 +49,8 @@ from .const import (
     SOURCE_MANUAL,
     SOURCE_NONE,
     SOURCE_TEMPLATE,
+    PURCHASES_KEY,
+    MAX_PURCHASES,
     STORAGE_KEY,
     STORAGE_VERSION,
     UNKNOWN_ITEM_NAME,
@@ -57,6 +59,7 @@ from .const import (
     canonical_location,
     resolve_language,
 )
+from .prices import clean_purchase, from_items
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -315,6 +318,12 @@ class FridgeStore:
         self._store: Store = FridgeDataStore(
             hass, STORAGE_VERSION, STORAGE_KEY, atomic_writes=True
         )
+        # Imported from old receipts. Apart from the rest, which is written on
+        # every change while this hardly ever is.
+        self._purchase_store: Store = Store(
+            hass, 1, PURCHASES_KEY, atomic_writes=True
+        )
+        self.purchases: list[dict[str, Any]] = []
         self.items: dict[str, dict[str, Any]] = {}
         self.user_templates: dict[str, dict[str, Any]] = {}
         self.hidden: set[str] = set()
@@ -341,6 +350,9 @@ class FridgeStore:
                         or parse_amount(item.get("name")),
                     )
                 self._drop_same_quantity(item)
+        self.purchases = (await self._purchase_store.async_load() or {}).get(
+            "purchases", []
+        )
         self._seed = await self.hass.async_add_executor_job(self._read_seed)
         _LOGGER.debug(
             "Fridge Assistant loaded: %s items, %s user templates, %s seed templates",
@@ -1201,6 +1213,34 @@ class FridgeStore:
         return any(i.get("order_ref") == order_ref for i in self.items.values()) or any(
             (ev.get("item") or {}).get("order_ref") == order_ref for ev in self.history
         )
+
+    async def async_import_purchases(self, rows: list[dict[str, Any]]) -> dict[str, int]:
+        """Add past purchases to the price history; stock is left alone.
+
+        An order that was imported before is replaced, so importing a file
+        twice changes nothing.
+        """
+        good = [p for p in map(clean_purchase, rows) if p]
+        orders = {p["order"] for p in good if p["order"]}
+        known = {tuple(p.values()) for p in self.purchases if not p["order"]}
+        self.purchases = sorted(
+            [p for p in self.purchases if p["order"] not in orders]
+            + [p for p in good if p["order"] or tuple(p.values()) not in known],
+            key=lambda p: p["date"],
+        )[-MAX_PURCHASES:]
+        await self._purchase_store.async_save({"purchases": self.purchases})
+        return {"imported": len(good), "skipped": len(rows) - len(good)}
+
+    def all_purchases(self) -> list[dict[str, Any]]:
+        """What was imported plus what is, or was, in stock."""
+        items = {
+            snap["id"]: snap
+            for ev in self.history
+            if (snap := ev.get("item") or {}).get("id")
+        }
+        own = from_items({**items, **self.items}.values())
+        orders = {p["order"] for p in own if p["order"]}
+        return own + [p for p in self.purchases if p["order"] not in orders]
 
     def stats(
         self, days: int | None = None, today: date | None = None

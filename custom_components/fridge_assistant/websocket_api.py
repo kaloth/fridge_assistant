@@ -44,6 +44,7 @@ from .const import (
 )
 from .coordinator import FridgeRuntime, get_runtime
 from .store import item_age_days, item_days_left, parse_date, wasted_cost
+from .prices import price_history
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -136,6 +137,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_delete_history_event)
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_stats)
+    websocket_api.async_register_command(hass, ws_prices)
+    websocket_api.async_register_command(hass, ws_import_purchases)
     websocket_api.async_register_command(hass, ws_lookup_barcode)
     websocket_api.async_register_command(hass, ws_stock_for_barcode)
     websocket_api.async_register_command(hass, ws_print_sticker)
@@ -540,6 +543,36 @@ async def ws_stats(hass, connection, msg) -> None:
     if runtime is None:
         return
     connection.send_result(msg["id"], runtime.store.stats(msg.get("days")))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/prices"})
+@websocket_api.async_response
+async def ws_prices(hass, connection, msg) -> None:
+    """Price history per product, and the price index."""
+    runtime = _runtime_or_error(hass, connection, msg)
+    if runtime is None:
+        return
+    result = await hass.async_add_executor_job(
+        price_history, runtime.store.all_purchases()
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_purchases",
+        vol.Required("rows"): vol.All([dict], vol.Length(min=1, max=20000)),
+    }
+)
+@websocket_api.async_response
+async def ws_import_purchases(hass, connection, msg) -> None:
+    """Add purchases from old receipts to the price history."""
+    runtime = _runtime_or_error(hass, connection, msg)
+    if runtime is None:
+        return
+    connection.send_result(
+        msg["id"], await runtime.store.async_import_purchases(msg["rows"])
+    )
 
 
 @websocket_api.websocket_command(

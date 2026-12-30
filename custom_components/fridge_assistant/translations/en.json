@@ -321,6 +321,16 @@
         }
       }
     },
+    "get_prices": {
+      "name": "Get prices",
+      "description": "Return how prices changed over the years and per product, also from imported receipts.",
+      "fields": {
+        "search": {
+          "name": "Search",
+          "description": "Only products with this in the name; these come with every price paid."
+        }
+      }
+    },
     "use_amount": {
       "name": "Use amount",
       "description": "Use or bin part of a pack. Taking the last of it finishes the item.",

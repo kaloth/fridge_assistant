@@ -321,6 +321,16 @@
         }
       }
     },
+    "get_prices": {
+      "name": "Prijzen opvragen",
+      "description": "Geef hoe prijzen door de jaren veranderden, ook per product en uit geïmporteerde bonnen.",
+      "fields": {
+        "search": {
+          "name": "Zoeken",
+          "description": "Alleen producten met dit in de naam; die krijgen elke betaalde prijs mee."
+        }
+      }
+    },
     "use_amount": {
       "name": "Deel gebruiken",
       "description": "Gebruik een deel van een verpakking of gooi het weg. Het laatste deel rondt het item af.",

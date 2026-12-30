@@ -38,6 +38,7 @@ from .const import (
 )
 from .coordinator import FridgeRuntime, get_runtime
 from .store import parse_date, wasted_cost
+from .prices import price_history
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -96,6 +97,7 @@ SERVICE_GET_HISTORY = "get_history"
 SERVICE_ADD_ITEMS = "add_items"
 SERVICE_GET_STATS = "get_stats"
 SERVICE_USE_AMOUNT = "use_amount"
+SERVICE_GET_PRICES = "get_prices"
 
 _ALL_SERVICES = [
     SERVICE_ADD_ITEM,
@@ -114,6 +116,7 @@ _ALL_SERVICES = [
     SERVICE_ADD_ITEMS,
     SERVICE_GET_STATS,
     SERVICE_USE_AMOUNT,
+    SERVICE_GET_PRICES,
 ]
 
 _SAMPLE_ITEM = {
@@ -547,6 +550,19 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def handle_get_stats(call: ServiceCall) -> ServiceResponse:
         return _get_runtime(hass).store.stats(call.data.get("days"))
 
+    async def handle_get_prices(call: ServiceCall) -> ServiceResponse:
+        result = await hass.async_add_executor_job(
+            price_history, _get_runtime(hass).store.all_purchases()
+        )
+        needle = str(call.data.get("search") or "").casefold()
+        products = [p for p in result["products"] if needle in p["name"].casefold()]
+        if not needle:
+            # Every single price of everything is a lot; ask for a product.
+            products = [
+                {k: v for k, v in p.items() if k != "points"} for p in products
+            ]
+        return {**result, "products": products}
+
     async def handle_get_history(call: ServiceCall) -> ServiceResponse:
         page = _get_runtime(hass).store.history_page(
             call.data["limit"], call.data["offset"]
@@ -566,6 +582,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_GET_STATS, handle_get_stats,
         schema=GET_STATS_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_GET_PRICES, handle_get_prices,
+        schema=vol.Schema({vol.Optional("search"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
         DOMAIN, SERVICE_LIST_ITEMS, handle_list_items,

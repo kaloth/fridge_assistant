@@ -14,6 +14,8 @@ DOMAIN: Final = "fridge_assistant"
 # original Dutch ones. See FridgeDataStore._async_migrate_func in store.py.
 STORAGE_VERSION: Final = 4
 STORAGE_KEY: Final = "fridge_assistant.data"
+PURCHASES_KEY: Final = "fridge_assistant.purchases"
+MAX_PURCHASES: Final = 50000
 
 # Frontend panel / static
 URL_BASE: Final = "/fridge_assistant_static"

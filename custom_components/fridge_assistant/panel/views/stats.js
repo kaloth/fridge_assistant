@@ -2,6 +2,7 @@
 
 import { esc, fmtDate, fmtPrice } from "../lib/format.js";
 import { openSurface } from "../lib/surface.js";
+import { openPrices } from "./prices.js";
 
 const PERIODS = [[30, "stats30"], [90, "stats90"], [null, "statsAll"]];
 
@@ -12,12 +13,14 @@ export function openStats(panel) {
       <div class="m-title"><h3>${panel.t("statsTitle")}</h3></div>
       <button class="icon-btn" id="st-close" aria-label="${panel.t("closeBtn")}"><ha-icon icon="mdi:close"></ha-icon></button>
     </div>
+    <button class="pr-link" id="st-prices"><ha-icon icon="mdi:chart-line"></ha-icon><span>${panel.t("pricesTitle")}<small>${panel.t("pricesLinkSub")}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
     <div class="seg" id="st-period">${PERIODS.map(([d, key]) =>
       `<button type="button" data-days="${d ?? ""}" class="${d === days ? "on" : ""}">${panel.t(key)}</button>`).join("")}</div>
     <div id="st-body"><div class="loading">${panel.t("loading")}</div></div>
   `, { prefer: "drawer", wide: true });
   const q = (s) => h.modal.querySelector(s);
   q("#st-close").addEventListener("click", h.close);
+  q("#st-prices").addEventListener("click", () => openPrices(panel));
 
   const load = async () => {
     const asked = days;

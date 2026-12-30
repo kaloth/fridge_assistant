@@ -227,6 +227,12 @@ get_stats:
           max: 3650
           mode: box
 
+get_prices:
+  fields:
+    search:
+      selector:
+        text:
+
 use_amount:
   fields:
     id:
