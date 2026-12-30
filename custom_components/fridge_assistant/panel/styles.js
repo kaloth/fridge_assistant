@@ -81,18 +81,6 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .search input::placeholder{color:var(--fa-muted);}
 .search.big{height:48px;margin:6px 0 12px;}
 
-/* Chips scroll edge-to-edge but rest exactly on the page gutter. */
-.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
-  margin:0 calc(-1 * var(--fa-gr)) 0 calc(-1 * var(--fa-gl));
-  padding:12px var(--fa-gr) 14px var(--fa-gl);}
-.filters::-webkit-scrollbar{display:none;}
-@media (min-width:640px){.filters{flex-wrap:wrap;overflow-x:visible;}}
-/* On a phone all the places fit next to each other without the counts. */
-@media (max-width:460px){
-  .filters{gap:6px;}
-  .filters .chip{flex:1 0 auto;padding:8px 9px;font-size:13.5px;}
-  .filters .chip-n{display:none;}
-}
 .fbtn{position:relative;}
 .fbtn i{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;box-sizing:border-box;
   background:var(--fa-accent);color:#fff;font-style:normal;font-weight:800;font-size:11px;line-height:18px;text-align:center;}
@@ -101,7 +89,8 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .fl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
 .fl-chips .chip.none{opacity:.45;}
 .fsum{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
-.fsum:not(:empty){margin:2px 0 12px;}
+.fsum:not(:empty){margin:12px 0 0;}
+#list{margin-top:14px;}
 .fsum-n{font-size:13px;font-weight:700;color:var(--fa-muted);}
 .fsum-x{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:0;border-radius:999px;
   background:var(--fa-accent-soft);color:var(--fa-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}

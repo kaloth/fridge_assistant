@@ -1,5 +1,5 @@
-/* The filter popup: what kind of thing to show. Places have their own buttons
- * above the list; everything else lives here so the list starts high up. */
+/* The filter popup: place, kind and category. Kept off the page so the list
+ * starts right under the search box. */
 
 import { esc } from "../lib/format.js";
 import { openSurface } from "../lib/surface.js";
@@ -19,13 +19,14 @@ export function openFilter(panel) {
   const q = (s) => h.modal.querySelector(s);
 
   function render() {
-    const { items, kinds, categories } = panel._state;
+    const { items, locations, kinds, categories } = panel._state;
     const group = (title, prop, keys, get, meta) => {
       // A count says what tapping it would give, next to the other filters.
       const rest = panel._filteredItems({ [prop]: "all" });
-      const has = (k) => items.some((i) => get(i) === k) || panel[prop] === k;
+      // Only the long list of categories is cut down to what is in stock.
+      const has = (k) => prop !== "_filterCat" || items.some((i) => get(i) === k) || panel[prop] === k;
       const shown = keys.filter(has);
-      if (!shown.length || (shown.length === 1 && panel[prop] === "all" && prop === "_filterKind")) return "";
+      if (!shown.length) return "";
       return `<div class="fl-head" id="fl-h${prop}">${title}</div><div class="fl-chips" role="group" aria-labelledby="fl-h${prop}">${shown.map((k) => {
         const on = panel[prop] === k, n = rest.filter((i) => get(i) === k).length, m = meta(k);
         return `<button class="chip ${on ? "active" : n ? "" : "none"}" aria-pressed="${on}" data-prop="${prop}" data-key="${esc(k)}">${m.emoji || ""} ${esc(m.short || m.label || k)} <span class="chip-n">${n}</span></button>`;
@@ -33,7 +34,8 @@ export function openFilter(panel) {
     };
     const active = panel.shadowRoot.activeElement?.dataset || {};
     q("#fl-body").innerHTML =
-      group(panel.t("filterKindHead"), "_filterKind", Object.keys(kinds || {}), (i) => panel._kindOf(i), (k) => panel._kindMeta(k))
+      group(panel.t("locationLabel"), "_filterLoc", locations, (i) => i.location, (k) => panel._locMeta(k))
+      + group(panel.t("filterKindHead"), "_filterKind", Object.keys(kinds || {}), (i) => panel._kindOf(i), (k) => panel._kindMeta(k))
       + group(panel.t("filterCatHead"), "_filterCat", Object.keys(categories || {}), (i) => i.category, (k) => panel._catMeta(k));
     q("#fl-body").querySelectorAll("[data-prop]").forEach((b) => {
       b.addEventListener("click", () => {

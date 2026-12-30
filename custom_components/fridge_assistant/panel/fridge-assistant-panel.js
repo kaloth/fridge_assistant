@@ -217,7 +217,6 @@ class FridgeAssistantPanel extends HTMLElement {
             <button class="btn ghost icon-only" id="btn-clean" title="${this.t("cleanUp")}"><ha-icon icon="mdi:broom"></ha-icon></button>
           </div>
         </header>
-        <nav class="filters" id="filters"></nav>
         <div class="fsum" id="filter-summary" aria-live="polite"></div>
         <main id="list"><div class="loading">${this.t("loading")}</div></main>
       </div>
@@ -305,39 +304,18 @@ class FridgeAssistantPanel extends HTMLElement {
     this._renderList();
   }
 
-  /* The places, always in sight; kinds and categories are in the popup. */
+  /* The filters live in a popup; the page names the ones that are on. */
   _renderFilters() {
-    const { locations, counts } = this._state;
-    const el = this.shadowRoot.getElementById("filters");
-    const chip = (key, on, label, n) =>
-      `<button class="chip ${on ? "active" : ""}" aria-pressed="${on}" data-key="${key}">${label} <span class="chip-n">${n || 0}</span></button>`;
-
-    // "All" stands for no filter whatsoever; a second tap on a chip lifts it.
-    const active = this._activeFilters();
-    el.innerHTML = chip("all", !active.length, this.t("all"), counts.total)
-      + locations.map((k) => {
-        const m = this._locMeta(k);
-        return chip(k, this._filterLoc === k, `${m.emoji || ""} ${m.label || k}`, counts.by_location[k]);
-      }).join("");
-    el.querySelectorAll("[data-key]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const { key } = b.dataset;
-        if (key === "all") { this._clearFilters(); return; }
-        this._filterLoc = this._filterLoc === key ? "all" : key;
-        this._filtersChanged();
-      })
-    );
-    const hidden = active.filter(([prop]) => prop !== "_filterLoc").length;
+    const n = this._activeFilters().length;
     const badge = this.shadowRoot.getElementById("fbtn-n");
-    badge.hidden = !hidden;
-    badge.textContent = hidden || "";
+    badge.hidden = !n;
+    badge.textContent = n || "";
     this._renderFilterSummary();
   }
 
-  /* Names the filters set in the popup, which the buttons don't show. */
   _renderFilterSummary() {
     const el = this.shadowRoot.getElementById("filter-summary");
-    const active = this._activeFilters().filter(([prop]) => prop !== "_filterLoc");
+    const active = this._activeFilters();
     if (!active.length) { el.innerHTML = ""; return; }
     el.innerHTML = `
       <span class="fsum-n">${this.t("filterShowing", this._filteredItems().length, this._state.counts.total)}</span>
