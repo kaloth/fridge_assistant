@@ -20,6 +20,7 @@ import { aiNewTemplate, openTemplateEditor, openTemplatePicker, openTemplatesMan
 import { finishScanned, onRetailBarcode, onScan, openScanner } from "./views/scanner.js";
 import { historyRow, openHistory, relTime } from "./views/history.js";
 import { openStats } from "./views/stats.js";
+import { openFilter } from "./views/filter.js";
 import { openCleanModal } from "./views/cleanup.js";
 import { printSticker } from "./views/print.js";
 
@@ -212,6 +213,7 @@ class FridgeAssistantPanel extends HTMLElement {
           <div class="counts" id="counts"></div>
           <div class="searchrow">
             <div class="search"><ha-icon icon="mdi:magnify" style="--mdc-icon-size:18px;color:var(--fa-muted)"></ha-icon><input id="search" placeholder="${this.t("searchPlaceholder")}" autocomplete="off" enterkeyhint="search"></div>
+            <button class="btn ghost icon-only fbtn" id="btn-filter" title="${this.t("filterTitle")}" aria-label="${this.t("filterTitle")}"><ha-icon icon="mdi:filter-variant"></ha-icon><i id="fbtn-n" hidden></i></button>
             <button class="btn ghost icon-only" id="btn-clean" title="${this.t("cleanUp")}"><ha-icon icon="mdi:broom"></ha-icon></button>
           </div>
         </header>
@@ -227,6 +229,7 @@ class FridgeAssistantPanel extends HTMLElement {
     const $ = (s) => this.shadowRoot.getElementById(s);
     $("fab-add").addEventListener("click", () => this._openAddModal());
     $("fab-scan").addEventListener("click", () => this._openScanner());
+    $("btn-filter").addEventListener("click", () => openFilter(this));
     $("btn-clean").addEventListener("click", () => this._openCleanModal());
     $("btn-stats").addEventListener("click", () => this._openStats());
     $("btn-history").addEventListener("click", () => this._openHistory());
@@ -294,81 +297,67 @@ class FridgeAssistantPanel extends HTMLElement {
 
   _clearFilters() {
     this._filterLoc = this._filterKind = this._filterCat = "all";
+    this._filtersChanged();
+  }
+
+  _filtersChanged() {
     this._renderFilters();
     this._renderList();
   }
 
+  /* The places, always in sight; kinds and categories are in the popup. */
   _renderFilters() {
-    const { locations, counts, kinds, items } = this._state;
+    const { locations, counts } = this._state;
     const el = this.shadowRoot.getElementById("filters");
-    const count = (get) => items.reduce((n, i) => { const k = get(i); n[k] = (n[k] || 0) + 1; return n; }, {});
-    const chip = (prop, key, label, n) =>
-      `<button class="chip ${this[prop] === key ? "active" : ""}" aria-pressed="${this[prop] === key}" data-filter="${prop}" data-key="${key}">${label} <span class="chip-n">${n || 0}</span></button>`;
+    const chip = (key, on, label, n) =>
+      `<button class="chip ${on ? "active" : ""}" aria-pressed="${on}" data-key="${key}">${label} <span class="chip-n">${n || 0}</span></button>`;
 
     // "All" stands for no filter whatsoever; a second tap on a chip lifts it.
-    const none = !this._activeFilters().length;
-    const locs = `<button class="chip ${none ? "active" : ""}" aria-pressed="${none}" data-filter="all">${this.t("all")} <span class="chip-n">${counts.total}</span></button>`
+    const active = this._activeFilters();
+    el.innerHTML = chip("all", !active.length, this.t("all"), counts.total)
       + locations.map((k) => {
         const m = this._locMeta(k);
-        return chip("_filterLoc", k, `${m.emoji || ""} ${m.label || k}`, counts.by_location[k]);
+        return chip(k, this._filterLoc === k, `${m.emoji || ""} ${m.label || k}`, counts.by_location[k]);
       }).join("");
-
-    const kindCounts = count((i) => this._kindOf(i));
-    const kindChips = Object.keys(kinds || {}).map((k) => {
-      const m = this._kindMeta(k);
-      return chip("_filterKind", k, `${m.emoji || ""} ${m.short || m.label}`, kindCounts[k]);
-    }).join("");
-
-    // Only categories that actually hold items (the full catalogue would
-    // flood the bar), plus the active one so it can still be lifted.
-    const catCounts = count((i) => i.category);
-    const catChips = Object.keys(this._state.categories || {})
-      .filter((k) => catCounts[k] || k === this._filterCat)
-      .map((k) => {
-        const m = this._catMeta(k);
-        return chip("_filterCat", k, `${m.emoji || ""} ${m.label || k}`, catCounts[k]);
-      }).join("");
-
-    // One swipeable row on phones; on wider screens each group wraps, so a
-    // mouse can reach every chip.
-    el.innerHTML = [locs, kindChips, catChips].filter(Boolean)
-      .map((g) => `<div class="fgroup">${g}</div>`).join(`<span class="chip-sep"></span>`);
-    el.querySelectorAll("[data-filter]").forEach((b) =>
+    el.querySelectorAll("[data-key]").forEach((b) =>
       b.addEventListener("click", () => {
-        const { filter, key } = b.dataset;
-        if (filter === "all") { this._clearFilters(); return; }
-        this[filter] = this[filter] === key ? "all" : key;
-        this._renderFilters();
-        this._renderList();
+        const { key } = b.dataset;
+        if (key === "all") { this._clearFilters(); return; }
+        this._filterLoc = this._filterLoc === key ? "all" : key;
+        this._filtersChanged();
       })
     );
+    const hidden = active.filter(([prop]) => prop !== "_filterLoc").length;
+    const badge = this.shadowRoot.getElementById("fbtn-n");
+    badge.hidden = !hidden;
+    badge.textContent = hidden || "";
     this._renderFilterSummary();
   }
 
-  /* Says what the list is narrowed to, wherever the chips are scrolled. */
+  /* Names the filters set in the popup, which the buttons don't show. */
   _renderFilterSummary() {
     const el = this.shadowRoot.getElementById("filter-summary");
-    const active = this._activeFilters();
+    const active = this._activeFilters().filter(([prop]) => prop !== "_filterLoc");
     if (!active.length) { el.innerHTML = ""; return; }
     el.innerHTML = `
       <span class="fsum-n">${this.t("filterShowing", this._filteredItems().length, this._state.counts.total)}</span>
-      ${active.map(([prop, label]) => `<button class="fsum-x" data-lift="${prop}" aria-label="${esc(this.t("filterRemove", label.trim()))}">${esc(label)} <ha-icon icon="mdi:close"></ha-icon></button>`).join("")}
-      ${active.length > 1 ? `<button class="link" id="fsum-clear">${this.t("filterClear")}</button>` : ""}`;
+      ${active.map(([prop, label]) => `<button class="fsum-x" data-lift="${prop}" aria-label="${esc(this.t("filterRemove", label.trim()))}">${esc(label)} <ha-icon icon="mdi:close"></ha-icon></button>`).join("")}`;
     el.querySelectorAll("[data-lift]").forEach((b) =>
       b.addEventListener("click", () => {
         this[b.dataset.lift] = "all";
-        this._renderFilters();
-        this._renderList();
+        this._filtersChanged();
       }));
-    const clear = el.querySelector("#fsum-clear");
-    if (clear) clear.addEventListener("click", () => this._clearFilters());
   }
 
-  _filteredItems() {
+  /* `other` tries out a different filter without setting it. */
+  _filteredItems(other = {}) {
+    const { _filterLoc: loc, _filterKind: kind, _filterCat: cat } = {
+      _filterLoc: this._filterLoc, _filterKind: this._filterKind, _filterCat: this._filterCat, ...other,
+    };
     let items = this._state.items.slice();
-    if (this._filterLoc !== "all") items = items.filter((i) => i.location === this._filterLoc);
-    if (this._filterKind !== "all") items = items.filter((i) => this._kindOf(i) === this._filterKind);
-    if (this._filterCat !== "all") items = items.filter((i) => i.category === this._filterCat);
+    if (loc !== "all") items = items.filter((i) => i.location === loc);
+    if (kind !== "all") items = items.filter((i) => this._kindOf(i) === kind);
+    if (cat !== "all") items = items.filter((i) => i.category === cat);
     const q = this._search.trim().toLowerCase();
     if (q) items = items.filter((i) =>
       (i.name || "").toLowerCase().includes(q) ||
@@ -381,6 +370,7 @@ class FridgeAssistantPanel extends HTMLElement {
   _renderList() {
     if (!this._state) return;
     this._renderFilterSummary(); // its count follows the search box too
+    if (this._refreshFilter) this._refreshFilter(); // so does the open popup
     const list = this.shadowRoot.getElementById("list");
     const items = this._filteredItems();
     const lang = this._lang();
@@ -429,12 +419,10 @@ class FridgeAssistantPanel extends HTMLElement {
 
     const clearBtn = list.querySelector("#clear-filters");
     if (clearBtn) clearBtn.addEventListener("click", () => {
-      this._filterLoc = this._filterKind = this._filterCat = "all";
       this._search = "";
       const s = this.shadowRoot.getElementById("search");
       if (s) s.value = "";
-      this._renderFilters();
-      this._renderList();
+      this._clearFilters();
     });
     list.querySelectorAll("[data-item]").forEach((el) => {
       const open = (e) => {

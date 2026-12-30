@@ -77,6 +77,10 @@ export const STRINGS = {
     filterShowing: (n, total) => `${n} van ${total}`,
     filterRemove: (label) => `Filter ${label} weghalen`,
     filterClear: "Wis filters",
+    filterTitle: "Filter",
+    filterKindHead: "Soort",
+    filterCatHead: "Categorie",
+    filterShow: (n) => `Toon ${n} ${n === 1 ? "item" : "items"}`,
     printSticker: "Print sticker",
 
     addNamePlaceholder: "Wat leg je erin? bv. krop sla",
@@ -371,6 +375,10 @@ export const STRINGS = {
     filterShowing: (n, total) => `Showing ${n} of ${total}`,
     filterRemove: (label) => `Remove filter ${label}`,
     filterClear: "Clear all",
+    filterTitle: "Filter",
+    filterKindHead: "Kind",
+    filterCatHead: "Type",
+    filterShow: (n) => `Show ${n} ${n === 1 ? "item" : "items"}`,
     printSticker: "Print sticker",
 
     addNamePlaceholder: "What are you putting in? e.g. lettuce",

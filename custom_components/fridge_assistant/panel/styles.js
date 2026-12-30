@@ -86,12 +86,20 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
   margin:0 calc(-1 * var(--fa-gr)) 0 calc(-1 * var(--fa-gl));
   padding:12px var(--fa-gr) 14px var(--fa-gl);}
 .filters::-webkit-scrollbar{display:none;}
-.fgroup{display:contents;}
-@media (min-width:640px){
-  .filters{flex-direction:column;overflow-x:visible;gap:8px;}
-  .fgroup{display:flex;flex-wrap:wrap;gap:8px;}
-  .filters .chip-sep{display:none;}
+@media (min-width:640px){.filters{flex-wrap:wrap;overflow-x:visible;}}
+/* On a phone all the places fit next to each other without the counts. */
+@media (max-width:460px){
+  .filters{gap:6px;}
+  .filters .chip{flex:1 0 auto;padding:8px 9px;font-size:13.5px;}
+  .filters .chip-n{display:none;}
 }
+.fbtn{position:relative;}
+.fbtn i{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;box-sizing:border-box;
+  background:var(--fa-accent);color:#fff;font-style:normal;font-weight:800;font-size:11px;line-height:18px;text-align:center;}
+.fbtn i[hidden]{display:none;}
+.fl-head{font-size:13px;font-weight:800;color:var(--fa-muted);margin:4px 0 10px;}
+.fl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
+.fl-chips .chip.none{opacity:.45;}
 .fsum{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
 .fsum:not(:empty){margin:2px 0 12px;}
 .fsum-n{font-size:13px;font-weight:700;color:var(--fa-muted);}
@@ -108,7 +116,6 @@ ha-icon{--mdc-icon-size:18px;vertical-align:-4px;}
 .chip-n{display:inline-block;font-size:12px;font-weight:800;color:var(--fa-muted);
   background:var(--fa-soft);border-radius:999px;padding:1px 7px;margin-left:3px;}
 .chip.active .chip-n{background:rgba(255,255,255,.24);color:#fff;}
-.chip-sep{width:1px;flex:none;background:var(--fa-line);margin:6px 3px;}
 
 /* --------------------------------------------------------------- buttons */
 .btn{border:none;border-radius:14px;padding:0 16px;height:44px;font-size:15px;font-weight:800;
