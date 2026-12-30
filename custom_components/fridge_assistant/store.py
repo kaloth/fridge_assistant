@@ -1232,7 +1232,7 @@ class FridgeStore:
             return age is not None and age < days
 
         def bucket() -> dict[str, Any]:
-            return {"packs": 0, "spent": 0.0, "wasted": 0.0}
+            return {"packs": 0, "spent": 0.0, "wasted": 0.0, "left": 0.0}
 
         total = bucket()
         unpriced = 0
@@ -1246,6 +1246,7 @@ class FridgeStore:
             if price is None:
                 unpriced += 1
             lost = wasted.get(iid, 0.0)
+            left = left_value(item) if iid in self.items else 0.0
             groups = [
                 total,
                 by_category.setdefault(item.get("category") or DEFAULT_CATEGORY, bucket()),
@@ -1253,14 +1254,14 @@ class FridgeStore:
             if item.get("order_ref"):
                 order = by_order.setdefault(
                     item["order_ref"],
-                    {**bucket(), "left": 0.0, "date": item.get("added_date")},
+                    {**bucket(), "date": item.get("added_date")},
                 )
-                order["left"] += left_value(item) if iid in self.items else 0.0
                 groups.append(order)
             for group in groups:
                 group["packs"] += 1
                 group["spent"] += price or 0.0
                 group["wasted"] += lost
+                group["left"] += left
             if lost:
                 row = tossed.setdefault(
                     product_name(item.get("name")), {"wasted": 0.0, "packs": 0}

@@ -51,6 +51,8 @@ class TestStats(unittest.TestCase):
         o = {r["order_ref"]: r for r in self.store.stats()["by_order"]}
         self.assertEqual((o["A"]["spent"], o["A"]["wasted"], o["A"]["left"]), (10, 1, 1.5))
         self.assertEqual(o["B"]["left"], 4)
+        s = self.store.stats()
+        self.assertEqual(sum(c["left"] for c in s["by_category"]), s["stock_value"])
 
     def test_period_is_by_date_added(self):
         self.add("Old", 9, added=-30)

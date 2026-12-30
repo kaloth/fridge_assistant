@@ -48,31 +48,29 @@ function render(panel, s) {
     `<div class="st-tile"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
   const row = (name, value, sub = "") =>
     `<div class="d-row"><span class="st-name">${name}${sub ? `<small>${sub}</small>` : ""}</span><b>${value}</b></div>`;
-  const wasted = (r) => (r.wasted ? panel.t("statsWastedAmount", money(r.wasted)) : "");
+  // Where the money went: eaten, binned or still there. The bar can be shorter
+  // than full width; rounding must not show a stray penny.
+  const split = (r, width = 100) => {
+    const parts = [["eaten", r.spent - r.wasted - r.left], ["binned", r.wasted], ["left", r.left]].filter(([, v]) => v >= 0.01);
+    return r.spent > 0 && parts.length ? `
+      <div class="st-split" style="width:${width.toFixed(1)}%" aria-hidden="true">${parts.map(([k, v]) => `<i class="${k}" style="flex-grow:${v.toFixed(2)}"></i>`).join("")}</div>
+      <div class="st-key">${parts.map(([k, v]) => `<span class="${k}">${panel.t("statsPart", k)} <b>${money(v)}</b></span>`).join("")}</div>` : "";
+  };
   const top = Math.max(...s.by_category.map((c) => c.spent), 0.01);
 
   const categories = s.by_category.filter((c) => c.spent > 0).map((c) => {
     const m = panel._catMeta(c.category);
     return `<div class="st-cat">
       <div class="st-cat-top"><span>${m.emoji || ""} ${esc(m.label)}</span><b>${money(c.spent)}</b></div>
-      <div class="st-track"><i style="width:${(100 * c.spent / top).toFixed(1)}%"></i></div>
-      ${c.wasted ? `<small>${wasted(c)}</small>` : ""}
+      ${split(c, 100 * c.spent / top)}
     </div>`;
   }).join("");
 
   const section = (title, body) => (body ? `<h4 class="st-h">${title}</h4>${body}` : "");
   const none = (key) => `<p class="st-none">${panel.t(key)}</p>`;
-  // Where the money of each order went; rounding must not show a stray penny.
-  const orders = s.by_order.map((o) => {
-    const eaten = o.spent - o.wasted - o.left;
-    const parts = [["eaten", eaten], ["binned", o.wasted], ["left", o.left]].filter(([, v]) => v >= 0.01);
-    const bar = o.spent > 0 && parts.length ? `
-      <div class="st-split" aria-hidden="true">${parts.map(([k, v]) => `<i class="${k}" style="flex-grow:${v.toFixed(2)}"></i>`).join("")}</div>
-      <div class="st-key">${parts.map(([k, v]) => `<span class="${k}">${panel.t("statsPart", k)} <b>${money(v)}</b></span>`).join("")}</div>` : "";
-    return `<div class="st-order">
-      <div class="st-cat-top"><span>${fmtDate(o.date, lang)} <em>${panel.t("statsPacks", o.packs)}</em></span><b>${money(o.spent)}</b></div>${bar}
-    </div>`;
-  }).join("");
+  const orders = s.by_order.map((o) => `<div class="st-order">
+      <div class="st-cat-top"><span>${fmtDate(o.date, lang)} <em>${panel.t("statsPacks", o.packs)}</em></span><b>${money(o.spent)}</b></div>${split(o)}
+    </div>`).join("");
   const binned = s.most_wasted.map((w) => row(esc(w.name), money(w.wasted))).join("");
   const lasts = s.lasts.map((l) =>
     row(esc(l.name), panel.t("statsAvgDays", l.average_days), panel.t("statsPacks", l.packs))).join("");
